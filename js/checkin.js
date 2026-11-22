@@ -73,10 +73,12 @@ function foodDetail(now) {
   const out = [];
   const logged = now.days.filter(k => dayTotals(k).items);
   if (!logged.length) return out;
-  const all = logged.flatMap(k => Object.values(peekDay(k).meals || {}).flat());
-  const avgOf = f => all.some(e => f(e) != null) ? sum(logged.map(k => sum(Object.values(peekDay(k).meals || {}).flat().map(e => f(e) || 0)))) / logged.length : null;
+  // Averages use the same finished days as the FOOD line above; a half-logged today would drag them down.
+  const counted = now.food.length ? now.food : logged;
+  const all = counted.flatMap(k => Object.values(peekDay(k).meals || {}).flat());
+  const avgOf = f => all.some(e => f(e) != null) ? sum(counted.map(k => sum(Object.values(peekDay(k).meals || {}).flat().map(e => f(e) || 0)))) / counted.length : null;
   const show = (v, unit, big) => v == null ? `– ${unit}` : `${big ? fmt(v) : Math.round(v)} ${unit}`;
-  out.push(`Average macros on logged days: ${show(avgOf(e => e.kcal), 'kcal', 1)}, ${show(avgOf(e => e.p), 'g protein')}, ${show(avgOf(e => e.c), 'g carbs')}, ${show(avgOf(e => e.f), 'g fat')}, ${show(avgOf(entryFib), 'g fibre')}, ${show(avgOf(entryNa), 'mg sodium', 1)}.`);
+  out.push(`Average macros on ${counted.length} finished days (vs targets ${state.targets.protein} g P, ${state.targets.carbs} g C, ${state.targets.fat} g F): ${show(avgOf(e => e.kcal), 'kcal', 1)}, ${show(avgOf(e => e.p), 'g protein')}, ${show(avgOf(e => e.c), 'g carbs')}, ${show(avgOf(e => e.f), 'g fat')}, ${show(avgOf(entryFib), 'g fibre')}, ${show(avgOf(entryNa), 'mg sodium', 1)}.`);
   out.push('', 'FOOD LOG (every item: kcal, protein/carbs/fat in g, sodium in mg)');
   logged.forEach(k => {
     const d = dayTotals(k), tg = targetsOn(k), meals = peekDay(k).meals || {};
@@ -91,7 +93,7 @@ function foodDetail(now) {
   const top = (f, unit, n = 6) => {
     const by = {};
     all.forEach(e => { const v = f(e); if (!v) return; const x = (by[e.name] = by[e.name] || { v: 0, times: 0 }); x.v += v; x.times++; });
-    return Object.entries(by).sort((a, b) => b[1].v - a[1].v).slice(0, n).map(([name, x]) => `${name} ${fmt(x.v / logged.length)} ${unit}/day (${x.times}×)`).join(', ');
+    return Object.entries(by).sort((a, b) => b[1].v - a[1].v).slice(0, n).map(([name, x]) => `${name} ${fmt(x.v / counted.length)} ${unit}/day (${x.times}×)`).join(', ');
   };
   out.push('', `Biggest sodium sources: ${top(entryNa, 'mg') || 'no data'}`);
   out.push(`Biggest calorie sources: ${top(e => e.kcal, 'kcal')}`);

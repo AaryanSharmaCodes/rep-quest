@@ -61,6 +61,62 @@ const COACH_UPDATES = [
       'Kettlebell overhead extension': { fail: 'last', w: 8, reps: [16, 15], note: 'Lower over 3 seconds.' },
     },
   },
+  {
+    id: 2, date: '2026-11-22', from: '2026-11-23', title: 'Week of 23 Nov',
+    // Calories and macros stay: weight is up from creatine water and salt, waist is down. The fix is what the calories are made of.
+    others: 'Creatine monohydrate 5 g (raised from 3 g on 15 Nov). Nova-Glow replaced liposomal glutathione 600 mg on 18 Nov.',
+    sleep: { bed: 210, wake: 600 }, // asleep by 3:30 am, up by 10:00 am, every day this week
+    rules: [
+      'Legs twice: Lower on Tuesday (Wednesday at the latest) and Legs on Saturday. Last week quads got 6 sets and hamstrings 3, about half of what they need.',
+      'Saturday is not optional. If the day goes wrong, train Sunday instead.',
+      'Straight sets: 1 or 2 warm-ups marked W, then the coach weight on every working set. No ramping like 90 → 105 → 115.',
+      'Do every set the plan lists. 3 sets means 3; Monday had several 1- and 2-set exercises.',
+      'Failure only where a lift says "last set to failure". Everything else stops with about 2 reps left.',
+      'Food: fat averaged about 125 g against 75 g, carbs about 250 g against 377 g. Boiled eggs instead of fried, roti or rice with chicken/paneer instead of cheese sandwiches and kebab rolls, and 2 fruits a day.',
+      'Sleep: up by 10:00 every day, weekends too, and asleep by 3:30. Daylight within 30 minutes of waking. Naps 30 minutes at most, before 4 pm.',
+      'Coffee: last one by 7 pm.',
+      'Tick Newcee and Nova-Glow every day (4 and 3 of 7 last week).',
+    ],
+    lifts: {
+      // Upper body (Monday)
+      'Machine chest press': { w: 80, reps: [8, 8, 8], note: '75 kg × 11 on all 3 sets is past the 6 to 10 range. Up to 80.' },
+      'Lat pulldown': { w: 55, reps: [11, 11, 11], note: 'Straight sets at 55. Skip the 50 kg set.' },
+      'Chest-supported row': { w: 100, reps: [9, 8, 8], note: 'Same machine as Monday. On Friday\'s machine use 80 × 11, 11, 11.' },
+      'Seated cable row': { w: 45, reps: [12, 12, 12], note: 'At 12, 12, 12, go up a plate.' },
+      'Incline machine chest press': { w: 55, reps: [10, 9, 9], note: '50 × 13 on every set is past 12. Up to 55.' },
+      'Cable lateral raises': { fail: 'last', w: 10, reps: [16, 15, 15], note: 'Add reps up to 20, then 12.5 kg.' },
+      'Dumbbell lateral raises': { fail: 'last', w: 8, reps: [15, 14, 14], note: '10 kg only got 10 reps, under the 12 to 20 range. Use 8 kg.' },
+      'Hammer curls': { w: 17.5, reps: [11, 10], note: '' },
+      'Rope triceps pushdown': { fail: 'last', w: 45, reps: [12, 11], note: 'Both sets at 45.' },
+      // Lower body (Tuesday)
+      'Hack squat or leg press': { w: 100, reps: [10, 10, 10], note: 'Three straight sets at 100 kg. At 12, 12, 12, add 10 kg. Calves still sore? Do it anyway; moving helps.' },
+      'Leg press': { w: 100, reps: [10, 10, 10], note: 'Three straight sets.' },
+      'Seated leg curl': { fail: 'last', w: 45, reps: [12, 11, 11], note: 'One weight for all 3 sets.' },
+      'Leg extension': { fail: 'last', w: 50, reps: [13, 12, 12], note: '' },
+      'Bulgarian split squat': { w: null, reps: [10, 10], note: 'Skipped last week. Bodyweight or light dumbbells, 2 sets per leg.' },
+      'Standing calf raises': { w: 25, reps: [13, 13, 13], note: 'All 3 sets loaded. Full stretch at the bottom, 1 s pause.' },
+      'Machine crunch': { fail: 'last', w: 25, reps: [14, 13, 13], note: '' },
+      // Push (Thursday)
+      'Pec deck': { fail: 'last', w: 75, reps: [13, 12], note: '' },
+      'Machine shoulder press': { w: 30, reps: [11, 10, 10], note: 'Same machine as last Thursday.' },
+      'Machine lateral raises': { fail: 'last', w: null, reps: [15, 14, 14, 14], note: 'Side delts are low (7.5 sets). Do these, not a second press.' },
+      'Cable One Arm Tricep Extension': { w: 25, reps: [11, 10], note: '' },
+      'Rope pushdown': { fail: 'last', w: 40, reps: [10, 9], note: '' },
+      // Pull (Friday)
+      'Wide or medium-grip lat pulldown': { w: 50, reps: [12, 11, 10], note: '3 sets, not 2.' },
+      'Chest-supported machine row': { w: 80, reps: [11, 11, 11], note: '' },
+      'Reverse pec deck': { fail: 'last', w: 45, reps: [14, 13, 13], note: '50 kg only got 10 to 12 reps, under the 12 to 20 range.' },
+      'Cable biceps curls': { fail: 'last', w: 40, reps: [14, 13, 12], note: 'All 3 sets at 40.' },
+      'Concentration Curls': { w: 10, reps: [13, 13], note: '' },
+      'Preacher curls': { w: 25, reps: [10, 9, 8], note: '' },
+      // Legs, arms and abs (Saturday)
+      'Lying leg curl': { fail: 'last', w: null, reps: [12, 12, 12], note: 'Skipped two weeks in a row. Hamstrings got 3 sets all week.' },
+      'Hip thrust machine': { w: null, reps: [12, 12], note: 'Glutes got 1.5 sets last week.' },
+      'Seated calf raises': { w: null, reps: [15, 15, 15], note: 'Loaded, 1 s pause at the bottom.' },
+      'Triceps pushdowns': { fail: 'last', w: null, reps: [13, 12], note: '' },
+      'Hanging knee raises': { w: null, reps: [12, 12, 12], note: '' },
+    },
+  },
 ];
 
 // Runs inside migrate on the loaded save, so it works on any copy (phone, cloud) and only once per update.
@@ -70,7 +126,7 @@ function applyCoach(s) {
   COACH_UPDATES.forEach(u => {
     if (done.includes(u.id)) {
       // Already applied: the notes and lift calls can still be reworded in a later release, so the saved copy follows them.
-      if (s.coach?.id === u.id) s.coach = { ...s.coach, title: u.title, rules: u.rules, lifts: u.lifts, others: u.others || s.coach.others || '' };
+      if (s.coach?.id === u.id) s.coach = { ...s.coach, title: u.title, rules: u.rules, lifts: u.lifts, others: u.others || s.coach.others || '', sleep: u.sleep || null };
       return;
     }
     if (u.targets) {
@@ -82,7 +138,7 @@ function applyCoach(s) {
     Object.entries(u.ranges || {}).forEach(([name, [lo, hi]]) => {
       (s.program?.days || []).forEach(d => d.exercises.forEach(e => { if (e.name === name) { e.lo = lo; e.hi = hi; } }));
     });
-    s.coach = { id: u.id, date: u.date, from: u.from, title: u.title, rules: u.rules, lifts: u.lifts, ranges: u.ranges || {}, others: u.others || s.coach?.others || '' };
+    s.coach = { id: u.id, date: u.date, from: u.from, title: u.title, rules: u.rules, lifts: u.lifts, ranges: u.ranges || {}, others: u.others || s.coach?.others || '', sleep: u.sleep || null };
     done.push(u.id);
     s.editedAt = Date.now(); // the coached copy is the newest, so sync keeps it
   });

@@ -52,6 +52,13 @@ function sleepTiming(days) {
   return { n: nights.length, bed: avg(bed), bedSd: std(bed), bedLo: Math.min(...bed), bedHi: Math.max(...bed), wake: avg(wake), wakeSd: std(wake), wakeLo: Math.min(...wake), wakeHi: Math.max(...wake) };
 }
 
+// The coach's sleep goal for the week: fall asleep by `bed` and be up by `wake` (minutes from the wake day's midnight).
+const sleepGoal = () => { const g = state.coach?.sleep; return g && daysBetween(state.coach.from, today()) <= 13 ? g : null; };
+// A night is on goal when he fell asleep no more than 30 minutes after the goal and was up no more than 30 minutes late.
+function onSleepGoal(k, g = sleepGoal()) {
+  const n = mainNight(k);
+  return g && n ? n.start <= g.bed + 30 && n.end <= g.wake + 30 : null;
+}
 function sleepCard(k) {
   const p = sleepParts(k), d = peekDay(k);
   const rows = sleepsOn(k).map(x => `<li><button class="row" data-a="openSheet" data-type="sleep" data-k="${k}" data-id="${x.id}">
@@ -63,9 +70,18 @@ function sleepCard(k) {
   return `<section class="block card sleep-card"><div class="q-head"><h2>Sleep</h2><span class="dim sm">${p ? `${durText(p.total * 60)} in total` : ''}</span></div>
     ${rows.length ? `<ul class="rows sl-rows">${rows.join('')}</ul>` : `<p class="dim sm">${k === today() ? 'When did you sleep last night?' : 'Nothing logged for this day.'}</p>`}
     <div class="sl-add">${hasNight ? '' : `<button class="btn line small" data-a="openSheet" data-type="sleep" data-k="${k}" data-kind="night">${i('plus')} Night sleep</button>`}<button class="btn line small" data-a="openSheet" data-type="sleep" data-k="${k}" data-kind="nap">${i('plus')} Nap</button></div>
+    ${sleepGoalLine(k)}
     ${t && t.n >= 3 ? `<p class="dim sm">Last ${t.n} nights: asleep around ${clock12(t.bed)}${t.bedSd != null ? ` (± ${Math.round(t.bedSd)} min)` : ''}, up around ${clock12(t.wake)}${t.wakeSd != null ? ` (± ${Math.round(t.wakeSd)} min)` : ''}.</p>` : ''}</section>`;
 }
 
+function sleepGoalLine(k) {
+  const g = sleepGoal();
+  if (!g) return '';
+  const days = datesIn(addDays(k, -6), k).filter(x => x >= state.coach.from);
+  const scored = days.map(x => onSleepGoal(x, g)).filter(x => x != null);
+  const today_ = onSleepGoal(k, g);
+  return `<p class="sl-goal${today_ === true ? ' hit' : today_ === false ? ' miss' : ''}">Coach goal: asleep by ${clock12(g.bed)}, up by ${clock12(g.wake)}${today_ === true ? '. On goal last night.' : today_ === false ? '. Missed last night.' : '.'}${scored.length ? ` ${scored.filter(Boolean).length} of ${scored.length} nights on goal this week.` : ''}</p>`;
+}
 const tlPct = (m, kind) => { const [lo, hi] = SLEEP_WINDOW[kind]; return clamp((m - lo) / (hi - lo) * 100, 0, 100); };
 function sleepSheet(s) {
   const k = s.k || today();
@@ -198,6 +214,11 @@ function rhythmReport(days) {
     const parts = logged.map(sleepParts);
     out.push(`Average ${round(avg(parts.map(p => p.total)), 1)} h a day (night ${round(avg(parts.map(p => p.night)), 1)} + naps ${round(avg(parts.map(p => p.naps)), 1)}), ${logged.length} of ${days.length} days logged. Naps on ${parts.filter(p => p.napCount).length} days.`);
     const t = sleepTiming(days);
+    const g = sleepGoal();
+    if (g) {
+      const scored = days.filter(k => k >= state.coach.from).map(k => [k, onSleepGoal(k, g)]).filter(([, v]) => v != null);
+      out.push(`Coach sleep goal: asleep by ${clock24(g.bed)}, up by ${clock24(g.wake)}. On goal ${scored.filter(([, v]) => v).length} of ${scored.length} nights${scored.length ? ` (missed: ${scored.filter(([, v]) => !v).map(([k]) => dayLabel(k)).join(', ') || 'none'})` : ''}.`);
+    }
     if (t) out.push(`Fell asleep on average ${clock24(t.bed)}${t.bedSd != null ? `, spread ± ${Math.round(t.bedSd)} min` : ''} (earliest ${clock24(t.bedLo)}, latest ${clock24(t.bedHi)}). Woke on average ${clock24(t.wake)}${t.wakeSd != null ? `, spread ± ${Math.round(t.wakeSd)} min` : ''} (earliest ${clock24(t.wakeLo)}, latest ${clock24(t.wakeHi)}). ${t.n} nights with times.`);
   }
   out.push('', 'CAFFEINE (mg at each time; estimates for coffee and tea logged as food)');
