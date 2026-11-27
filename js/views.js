@@ -293,15 +293,15 @@ function doneCard(list) {
 function viewPlan() {
   const p = state.program;
   const sel = ui.planDay;
-  const dayId = p.schedule[sel];
-  const scheduled = dayId ? findDay(dayId) : null;
+  const scheduled = plannedDay(dateOfWeekday(sel));
+  const dayId = scheduled?.id || null;
   const trainedToday = workoutsOn(today());
   const doneToday = trainedToday.length > 0;
   const isHome = atHome();
   const day = scheduled && isHome && !doneToday ? { ...scheduled, exercises: homeRows(scheduled) } : scheduled;
   const strip = WEEK_ORDER.map(wd => {
-    const id = p.schedule[wd], dd = id ? findDay(id) : null;
-    return `<button class="dpick${wd === sel ? ' on' : ''}${wd === new Date().getDay() ? ' tod' : ''}" data-a="pickDay" data-d="${wd}"><b>${DAY_SHORT[wd]}</b><span>${dd ? esc(dd.name.split(/[ ,]/)[0]) : 'Rest'}</span></button>`;
+    const dd = plannedDay(dateOfWeekday(wd));
+    return `<button class="dpick${wd === sel ? ' on' : ''}${wd === new Date().getDay() ? ' tod' : ''}" data-a="pickDay" data-d="${wd}"><b>${DAY_SHORT[wd]}</b><span>${dd ? esc(/^Full body ([A-Z])$/.test(dd.name) ? `Full ${dd.name.slice(-1)}` : dd.name.split(/[ ,]/)[0]) : 'Rest'}</span></button>`;
   }).join('');
   const body = day ? `
     <div class="session-head"><div><h2>${esc(day.name)}</h2><p class="dim">${day.exercises.length} exercises, ${sum(day.exercises.map(e => e.sets))} sets, about ${Math.round(sum(day.exercises.map(e => e.sets * (e.rest + 45))) / 60)} min</p></div>
@@ -351,7 +351,7 @@ function viewActive() {
 // Every set stops about 2 reps short. When the coach wants failure, it says exactly which sets.
 function effortLine(e) {
   // The failure call holds for the whole coached week, not just the first session.
-  const c = state.coach, f = c && daysBetween(c.from, today()) <= 13 ? c.lifts?.[e.name]?.fail : null;
+  const c = state.coach, f = coachLive(c) ? c.lifts?.[e.name]?.fail : null;
   if (f === 'all') return '<p class="ex-effort fail">Coach: <b>every set to failure</b>. Stop only when you can\'t do another clean rep.</p>';
   if (f === 'last') return '<p class="ex-effort fail">Coach: <b>last set to failure</b>. The others stop with about 2 reps left.</p>';
   return '<p class="ex-effort">Stop each set with about 2 reps left.</p>';

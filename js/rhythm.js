@@ -53,7 +53,7 @@ function sleepTiming(days) {
 }
 
 // The coach's sleep goal for the week: fall asleep by `bed` and be up by `wake` (minutes from the wake day's midnight).
-const sleepGoal = () => { const g = state.coach?.sleep; return g && daysBetween(state.coach.from, today()) <= 13 ? g : null; };
+const sleepGoal = () => { const g = state.coach?.sleep; return g && coachLive() ? g : null; };
 // A night is on goal when he fell asleep no more than 30 minutes after the goal and was up no more than 30 minutes late.
 function onSleepGoal(k, g = sleepGoal()) {
   const n = mainNight(k);

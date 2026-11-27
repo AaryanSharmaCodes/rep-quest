@@ -1245,7 +1245,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') { flushSave(); Cloud.pushNow(); }
   else {
     Cloud.pull();
-    if (ui.openedOn !== today()) { ui.openedOn = today(); ui.foodDate = today(); ui.planDay = new Date().getDay(); ui.day = null; ui.dayBack = null; }
+    if (ui.openedOn !== today()) { ui.openedOn = today(); ui.foodDate = today(); ui.planDay = new Date().getDay(); ui.day = null; ui.dayBack = null; applyPhase(state); scheduleSave(); }
     if (state.active) requestWake();
     Foods.check();
     if (!document.activeElement || document.activeElement === document.body) render();

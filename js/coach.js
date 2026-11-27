@@ -117,6 +117,46 @@ const COACH_UPDATES = [
       'Hanging knee raises': { w: null, reps: [12, 12, 12], note: '' },
     },
   },
+  {
+    id: 3, date: '2026-11-27', from: '2026-11-28', until: '2026-12-14', title: 'Exams, to 14 Dec',
+    others: 'Creatine monohydrate 5 g (raised from 3 g on 15 Nov). Nova-Glow replaced liposomal glutathione 600 mg on 18 Nov.',
+    sleep: { bed: 210, wake: 600 },
+    // This week: rest Friday, Pull on Saturday instead of Legs. The legs that drop out come back in every full-body day.
+    dayPlan: { '2026-11-27': null, '2026-11-28': 'Pull' },
+    phase: {
+      name: 'exam weeks', from: '2026-11-30', until: '2026-12-14', program: 'exam',
+      targets: { kcal: 2600, protein: 160, fat: 75, carbs: 321 },
+      reason: 'Coach: exam weeks, 3 sessions a week, 225 kcal less, same protein',
+    },
+    rules: [
+      'Today (Fri 27) is a rest day and Saturday is Pull. From Mon 30 Nov to Mon 14 Dec the app switches to 3 full-body days: A on Monday, B on Wednesday, C on Saturday. On 15 Dec your usual plan and calories come back by themselves.',
+      'Only 2 days free in a week? Do A and C. Never let 4 days pass without lifting.',
+      'Keep the weights heavy. Doing fewer sets is fine; going lighter is what loses muscle. Straight sets, about 2 reps left, failure only where it says so.',
+      'Calories 2,600 from Monday (you will move less while studying). Protein stays 160 g (120 g Tuesday). Protein is what keeps your muscle through exams.',
+      'Walk 8,000 steps a day: 10 minutes after every 1 to 2 hours of study. It also helps memory.',
+      'Sleep: up by 10:00 and asleep by 3:30 still. On exam days, wake 2.5 hours before the exam, and never sleep less than 6.5 hours the night before one. No all-nighters.',
+      'Caffeine: 400 mg a day at most, the last one 8 hours before sleep. On exam days, a coffee 30 to 60 minutes before the exam.',
+      'Keep weighing in, logging food and ticking supplements. Sunday check-ins stay, even short ones.',
+    ],
+    lifts: {
+      // Saturday's Pull, carried over from last week's plan.
+      'Wide or medium-grip lat pulldown': { w: 50, reps: [12, 11, 10], note: '3 sets, not 2.' },
+      'Chest-supported machine row': { w: 80, reps: [11, 11, 11], note: '' },
+      'Reverse pec deck': { fail: 'last', w: 45, reps: [14, 13, 13], note: '50 kg only got 10 to 12 reps, under the 12 to 20 range.' },
+      'Cable biceps curls': { fail: 'last', w: 40, reps: [14, 13, 12], note: 'All 3 sets at 40.' },
+      'Concentration Curls': { w: 10, reps: [13, 13], note: '' },
+      'Preacher curls': { w: 25, reps: [10, 9, 8], note: '' },
+      // Exam full-body days: failure calls only, the app sets weights from your logs.
+      'Cable lateral raises': { fail: 'last' },
+      'Machine lateral raises': { fail: 'last' },
+      'Seated leg curl': { fail: 'last' },
+      'Lying leg curl': { fail: 'last' },
+      'Leg extension': { fail: 'last' },
+      'Rope triceps pushdown': { fail: 'last' },
+      'Pec deck': { fail: 'last' },
+      'Machine crunch': { fail: 'last' },
+    },
+  },
 ];
 
 // Runs inside migrate on the loaded save, so it works on any copy (phone, cloud) and only once per update.
@@ -126,7 +166,7 @@ function applyCoach(s) {
   COACH_UPDATES.forEach(u => {
     if (done.includes(u.id)) {
       // Already applied: the notes and lift calls can still be reworded in a later release, so the saved copy follows them.
-      if (s.coach?.id === u.id) s.coach = { ...s.coach, title: u.title, rules: u.rules, lifts: u.lifts, others: u.others || s.coach.others || '', sleep: u.sleep || null };
+      if (s.coach?.id === u.id) s.coach = { ...s.coach, title: u.title, rules: u.rules, lifts: u.lifts, others: u.others || s.coach.others || '', sleep: u.sleep || null, until: u.until || null };
       return;
     }
     if (u.targets) {
@@ -138,13 +178,65 @@ function applyCoach(s) {
     Object.entries(u.ranges || {}).forEach(([name, [lo, hi]]) => {
       (s.program?.days || []).forEach(d => d.exercises.forEach(e => { if (e.name === name) { e.lo = lo; e.hi = hi; } }));
     });
-    s.coach = { id: u.id, date: u.date, from: u.from, title: u.title, rules: u.rules, lifts: u.lifts, ranges: u.ranges || {}, others: u.others || s.coach?.others || '', sleep: u.sleep || null };
+    s.coach = { id: u.id, date: u.date, from: u.from, title: u.title, rules: u.rules, lifts: u.lifts, ranges: u.ranges || {}, others: u.others || s.coach?.others || '', sleep: u.sleep || null, until: u.until || null };
+    // One-off day moves, by day name in the current plan: { '2026-11-27': null, '2026-11-28': 'Pull' }.
+    Object.entries(u.dayPlan || {}).forEach(([k, name]) => {
+      s.dayPlan = s.dayPlan || {};
+      s.dayPlan[k] = name == null ? null : (s.program?.days || []).find(d => d.name === name)?.id ?? undefined;
+      if (s.dayPlan[k] === undefined) delete s.dayPlan[k];
+    });
+    // A phase (exam weeks): its targets go into the target history now, dated, so every day gets the right ones.
+    if (u.phase) {
+      const p = u.phase;
+      s.phase = { ...p, started: false, ended: false };
+      s.targetLog = (s.targetLog || []).filter(x => x.date !== p.from && x.date !== addDays(p.until, 1));
+      const base = { ...s.targets };
+      s.targetLog.push({ date: p.from, kcal: p.targets.kcal, protein: p.targets.protein, carbs: p.targets.carbs, fat: p.targets.fat, reason: p.reason });
+      s.targetLog.push({ date: addDays(p.until, 1), kcal: base.kcal, protein: base.protein, carbs: base.carbs, fat: base.fat, reason: `Coach: ${p.name} over, back to the usual targets` });
+    }
     done.push(u.id);
     s.editedAt = Date.now(); // the coached copy is the newest, so sync keeps it
   });
   s.coachDone = done;
+  applyPhase(s);
 }
 
+// Starts and ends a phase on its dates, every time the app opens: swaps the plan in, then puts the old one back.
+function applyPhase(s) {
+  const p = s.phase;
+  if (!p || p.ended) return;
+  const now = today();
+  if (!p.started && now > p.until) { p.ended = true; return; }
+  if (!p.started && now >= p.from) {
+    p.restore = { program: clone(s.program) };
+    s.program = PHASE_PROGRAMS[p.program]();
+    p.started = true;
+    s.editedAt = Date.now();
+  }
+  if (p.started && now > p.until) {
+    if (p.restore?.program) s.program = p.restore.program;
+    delete p.restore;
+    p.ended = true;
+    s.editedAt = Date.now();
+  }
+  // Today's targets follow the dated history, so the switch on the first and last day needs no tap.
+  let cur = null;
+  (s.targetLog || []).forEach(x => { if (x.date <= now && (!cur || x.date >= cur.date)) cur = x; });
+  if (cur) s.targets = { ...s.targets, kcal: cur.kcal, protein: cur.protein, carbs: cur.carbs, fat: cur.fat };
+}
+
+// Plans used only during a phase. Machines and names are the ones he already uses, so his history carries over.
+const PHASE_PROGRAMS = {
+  exam() {
+    const a = D('Full body A', [['Machine chest press', 3, 6, 10], ['Lat pulldown', 3, 8, 12], ['Hack squat or leg press', 3, 10, 12], ['Seated leg curl', 3, 10, 15], ['Cable lateral raises', 3, 12, 20], ['Rope triceps pushdown', 2, 10, 15], ['Cable biceps curls', 2, 12, 15]]);
+    const b = D('Full body B', [['Incline machine chest press', 3, 8, 12], ['Chest-supported row', 3, 8, 12], ['Bulgarian split squat', 2, 8, 12], ['Lying leg curl', 3, 10, 15], ['Machine lateral raises', 3, 12, 20], ['Reverse pec deck', 2, 12, 20], ['Standing calf raises', 3, 12, 15]]);
+    const c = D('Full body C', [['Machine shoulder press', 3, 8, 12], ['Seated cable row', 3, 8, 12], ['Hack squat or leg press', 3, 10, 12], ['Leg extension', 2, 10, 15], ['Hip thrust machine', 2, 10, 12], ['Pec deck', 2, 12, 15], ['Hammer curls', 2, 10, 15], ['Machine crunch', 2, 12, 15]]);
+    return { key: 'exam', name: 'Exam weeks, full body', days: [a, b, c], schedule: { 1: a.id, 3: b.id, 6: c.id } };
+  },
+};
+
+// Coach notes, failure calls and the sleep goal last until `until` when an update sets one, otherwise two weeks.
+const coachLive = (c = state.coach) => !!c && (c.until ? today() <= c.until : daysBetween(c.from, today()) <= 13);
 // This week's target for a lift, until he has logged that lift since the update.
 function coachTarget(name) {
   const c = state.coach, t = c?.lifts?.[name];
@@ -154,7 +246,7 @@ function coachTarget(name) {
 }
 function withCoachTarget(name, n) {
   const t = coachTarget(name);
-  if (!t) return n;
+  if (!t?.reps) return n; // a failure call alone has no weight or reps
   const opt = { id: 'coach', label: 'Coach', w: t.w ?? null, reps: t.reps };
   return { ...n, kind: 'coach', w: opt.w, reps: opt.reps, headline: 'Coach target', why: t.note || 'Set by Claude after your check-in.', options: [opt, ...n.options.filter(o => o.id !== 'coach')], chosen: 'coach' };
 }
@@ -167,7 +259,7 @@ function withCoachRange(row) {
 // A single row on the Train tab; the notes open in a sheet so they don't push the workout down.
 function coachButton() {
   const c = state.coach;
-  if (!c?.rules?.length || daysBetween(c.from, today()) > 13) return '';
+  if (!c?.rules?.length || !coachLive(c)) return '';
   const planNames = new Set(state.program.days.flatMap(d => d.exercises.map(e => e.name)));
   const fails = Object.entries(c.lifts || {}).filter(([n, t]) => t.fail && planNames.has(n)).length;
   return `<button class="row coach-row" data-a="openSheet" data-type="coachNotes"><span>Coach notes<em>${esc(c.title)}, ${c.rules.length} notes${fails ? `, ${fails} lifts to failure` : ''}</em></span>${i('next')}</button>`;

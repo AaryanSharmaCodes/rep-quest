@@ -130,7 +130,7 @@ function trainingDetail(from, to, now) {
   // How the coach's targets went.
   const c = state.coach;
   if (c?.lifts && c.from <= to) {
-    const res = Object.entries(c.lifts).map(([name, t]) => {
+    const res = Object.entries(c.lifts).filter(([, t]) => t.reps).map(([name, t]) => {
       const sess = state.workouts.find(w => w.date >= c.from && w.date <= to && w.exercises.some(e => e.name === name));
       if (!sess) return null;
       const e = sess.exercises.find(x => x.name === name), work = e.sets.filter(isWorking);
@@ -138,7 +138,7 @@ function trainingDetail(from, to, now) {
       return `- ${name}: target ${t.w ? `${t.w} kg × ` : ''}${t.reps.join(', ')}${t.fail ? ` (${t.fail === 'all' ? 'all sets' : 'last set'} to failure)` : ''} → did ${setLine(e.sets, e.unit)} ${hit ? '[HIT]' : '[MISSED]'}`;
     }).filter(Boolean);
     const planNames = new Set(state.program.days.flatMap(d => d.exercises.map(e => e.name)));
-    const notDone = Object.keys(c.lifts).filter(n => planNames.has(n) && !state.workouts.some(w => w.date >= c.from && w.date <= to && w.exercises.some(e => e.name === n)));
+    const notDone = Object.keys(c.lifts).filter(n => c.lifts[n].reps).filter(n => planNames.has(n) && !state.workouts.some(w => w.date >= c.from && w.date <= to && w.exercises.some(e => e.name === n)));
     out.push('', `COACH TARGETS (set ${dayLabel(c.date)})`);
     out.push(...(res.length ? res : ['None trained yet.']));
     if (notDone.length) out.push(`Plan lifts with a target that were not done: ${notDone.join(', ')}`);

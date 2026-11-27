@@ -61,7 +61,7 @@ function scheduleSave() { if (state) state.editedAt = Date.now(); clearTimeout(s
 function flushSave() { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; writeSave(); } }
 
 /* ---------- State ---------- */
-const APP_VERSION = 32; // matches CACHE in sw.js
+const APP_VERSION = 33; // matches CACHE in sw.js
 const THEMES = [
   { id: 'game', name: 'Quest', bar: '#170e33', fx: ['#b78eff', '#dfceff', '#ffffff', '#7f5cff'], shapes: ['star', 'circle'], burst: 1 },
   { id: 'light', name: 'Minimal', bar: '#f7f7f4', fx: ['#17171a', '#8a8a8e', '#c9c9c5'], shapes: ['circle'], burst: 0.6 },
@@ -240,7 +240,15 @@ const ui = {
 const peekDay = k => state.days[k] || {};
 const getDay = k => (state.days[k] = state.days[k] || {});
 const findDay = id => state.program.days.find(d => d.id === id) || null;
-const plannedDay = k => { const id = state.program.schedule[parseKey(k).getDay()]; return id ? findDay(id) : null; };
+// The coach can move a day for one date only (rest today, Pull tomorrow): state.dayPlan[date] is a day id, or null for rest.
+const plannedDay = k => {
+  const o = state.dayPlan?.[k];
+  if (o !== undefined && (o === null || findDay(o))) return o ? findDay(o) : null;
+  const id = state.program.schedule[parseKey(k).getDay()];
+  return id ? findDay(id) : null;
+};
+// The date of a weekday (0 = Sunday) in the current Monday-to-Sunday week.
+const dateOfWeekday = wd => addDays(weekStart(today()), (wd + 6) % 7);
 const workoutsOn = k => state.workouts.filter(w => w.date === k);
 // Home is chosen per day, so the normal workout is what shows up tomorrow.
 const atHome = () => state.settings.place === 'home' && state.settings.placeOn === today();
