@@ -863,3 +863,7 @@ html[data-motion=gentle] *, html[data-motion=gentle] *::before, html[data-motion
 .sl-goal { margin: 10px 0 2px; padding: 8px 12px; border-radius: var(--r-sm); border: 1px solid var(--line); font-size: 13px; color: var(--dim); }
 .sl-goal.hit { border-color: var(--accent-hi); color: var(--ink); }
 .sl-goal.miss { border-color: var(--warn); }
+
+.flex-card { margin: 6px 0 16px; }
+.flex-card.due { border-color: var(--warn); }
+.flex-card.due .sm:not(.dim) { color: var(--warn); }

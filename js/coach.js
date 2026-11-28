@@ -158,6 +158,20 @@ const COACH_UPDATES = [
     },
   },
 ];
+// 28 Nov: he asked for the exam calories from today instead of Monday. Same notes and plan as update 3;
+// only the targets move. They come back to 2,825 on 15 Dec from the dated entry update 3 already added.
+COACH_UPDATES.push((() => {
+  const u3 = COACH_UPDATES.find(u => u.id === 3);
+  return {
+    ...u3, id: 4, date: '2026-11-28', phase: undefined, dayPlan: undefined,
+    targets: u3.phase.targets, reason: 'Coach: exam calories from 28 Nov',
+    rules: [
+      'Saturday 28 Nov is Pull. From Monday 30 Nov to 14 Dec there are no fixed gym days: train 2 or 3 times a week, on whichever days suit you, never more than 4 days apart. The Train tab always shows the next session (A, B, C in turn) and the date to train by.',
+      '2 sessions a week keep every gain as long as the weights stay heavy; a 3rd is a bonus. The app reminds you on day 4.',
+      ...u3.rules.slice(2).map(r => r.replace('Calories 2,600 from Monday', 'Calories 2,600 from today, 28 Nov')),
+    ],
+  };
+})());
 
 // Runs inside migrate on the loaded save, so it works on any copy (phone, cloud) and only once per update.
 function applyCoach(s) {
@@ -225,13 +239,37 @@ function applyPhase(s) {
   if (cur) s.targets = { ...s.targets, kcal: cur.kcal, protein: cur.protein, carbs: cur.carbs, fat: cur.fat };
 }
 
+// Flexible plans: the next session is the one after the last of these days he did, before date k.
+function flexNextOn(k = today()) {
+  const p = state.program, ids = p.days.map(d => d.id);
+  const last = state.workouts.filter(w => w.date < k || (k === today() && w.date === k)).slice().reverse().find(w => ids.includes(w.dayId));
+  return p.days[last ? (ids.indexOf(last.dayId) + 1) % ids.length : 0] || null;
+}
+const lastTrainedBefore = k => state.workouts.filter(w => w.date < k).map(w => w.date).sort().pop() || null;
+// A day becomes a training day only once it's been flexMax days since the last session.
+function flexDueDay(k) {
+  const p = state.program;
+  if (!p.flex) return null;
+  const last = lastTrainedBefore(k);
+  return last && daysBetween(last, k) >= (p.flexMax || 4) ? flexNextOn(k) : null;
+}
+function flexInfo() {
+  const p = state.program;
+  if (!p.flex) return null;
+  const now = today(), last = state.workouts.map(w => w.date).filter(d => d <= now).sort().pop() || null;
+  const wk = weekStart(now), done = new Set(state.workouts.filter(w => w.date >= wk && w.date <= now).map(w => w.date)).size;
+  const by = last ? addDays(last, p.flexMax || 4) : null;
+  return { next: flexNextOn(now), last, gap: last ? daysBetween(last, now) : null, by, done, due: !!by && now >= by };
+}
+
 // Plans used only during a phase. Machines and names are the ones he already uses, so his history carries over.
 const PHASE_PROGRAMS = {
   exam() {
     const a = D('Full body A', [['Machine chest press', 3, 6, 10], ['Lat pulldown', 3, 8, 12], ['Hack squat or leg press', 3, 10, 12], ['Seated leg curl', 3, 10, 15], ['Cable lateral raises', 3, 12, 20], ['Rope triceps pushdown', 2, 10, 15], ['Cable biceps curls', 2, 12, 15]]);
     const b = D('Full body B', [['Incline machine chest press', 3, 8, 12], ['Chest-supported row', 3, 8, 12], ['Bulgarian split squat', 2, 8, 12], ['Lying leg curl', 3, 10, 15], ['Machine lateral raises', 3, 12, 20], ['Reverse pec deck', 2, 12, 20], ['Standing calf raises', 3, 12, 15]]);
     const c = D('Full body C', [['Machine shoulder press', 3, 8, 12], ['Seated cable row', 3, 8, 12], ['Hack squat or leg press', 3, 10, 12], ['Leg extension', 2, 10, 15], ['Hip thrust machine', 2, 10, 12], ['Pec deck', 2, 12, 15], ['Hammer curls', 2, 10, 15], ['Machine crunch', 2, 12, 15]]);
-    return { key: 'exam', name: 'Exam weeks, full body', days: [a, b, c], schedule: { 1: a.id, 3: b.id, 6: c.id } };
+    // No fixed days: he picks when, 2 to 3 times a week, never more than 4 days apart. A, B, C rotate.
+    return { key: 'exam', name: 'Exam weeks, full body', days: [a, b, c], schedule: {}, flex: true, flexMax: 4 };
   },
 };
 

@@ -138,7 +138,8 @@ function questCard(q, info, fresh) {
 // What each quest says for a day. Today speaks in the present; past days just say what happened.
 function questInfo(k) {
   const d = peekDay(k), t = dayTotals(k), tg = targetsOn(k), isNow = k === today();
-  const plan = plannedDay(k), trained = workoutsOn(k), a = isNow ? state.active : null;
+  const plan = plannedDay(k) || flexDueDay(k), trained = workoutsOn(k), a = isNow ? state.active : null;
+  const flex = isNow && !plan && !trained.length && !a ? flexInfo() : null; // a free day in a flexible week
   const setsDone = a ? sum(a.exercises.map(e => e.sets.filter(x => x.done && isWorking(x)).length)) : 0;
   const setsAll = a ? sum(a.exercises.map(e => e.sets.filter(isWorking).length)) : 0;
   const trainedSets = sum(trained.flatMap(w => w.exercises.map(e => e.sets.filter(isWorking).length)));
@@ -149,11 +150,12 @@ function questInfo(k) {
     : `data-a="openSheet" data-type="pastWorkout" data-date="${k}"`;
   return {
     train: {
-      label: plan || trained.length ? 'Train' : 'Recover',
-      value: a ? 'In progress' : trained.length ? esc(trained[0].name) : plan ? esc(plan.name) : 'Rest day',
+      label: plan || trained.length ? 'Train' : flex ? 'Train or rest' : 'Recover',
+      value: a ? 'In progress' : trained.length ? esc(trained[0].name) : plan ? esc(plan.name) : flex?.next ? esc(flex.next.name) : 'Rest day',
       sub: a ? `${setsDone} of ${setsAll} sets` : trained.length ? `Workout finished, ${trainedSets} sets`
         : !isNow ? (plan ? 'No workout logged. Tap to add one' : 'Rest day. Tap to add a workout')
-        : plan ? `${plan.exercises.length} exercises, ${sum(plan.exercises.map(e => e.sets))} sets` : 'Eat normally, recover',
+        : plan ? `${plan.exercises.length} exercises, ${sum(plan.exercises.map(e => e.sets))} sets${state.program.flex ? `. ${flexInfo()?.gap ?? 4} days since your last session` : ''}`
+        : flex ? `Your call today. ${flex.done} this week${flex.by ? `, next by ${niceDate(flex.by)}` : ''}` : 'Eat normally, recover',
       pct: a && setsAll ? setsDone / setsAll : null,
       open: trainOpen,
     },
@@ -274,6 +276,8 @@ const homeButton = dayId => `<button class="btn line home-btn" data-a="homeInste
 const homeBanner = dayId => `<div class="home-on"><span><b>Home workout</b><em>${esc(gearSummary())}</em></span><button class="link strong" data-a="homeInstead" data-id="${dayId}">Equipment</button><button class="link" data-a="backToGym">Back to gym</button></div>`;
 const homeRows = day => homeDay(day.exercises, state.settings.homeGear, state.homeChoice);
 function nextWorkoutLine() {
+  const f = flexInfo();
+  if (f?.next) return `Next: ${esc(f.next.name)}, any day${f.by ? ` by ${parseKey(f.by).toLocaleDateString('en-IN', { weekday: 'long' })}` : ''}.`;
   for (let n = 1; n <= 7; n++) {
     const k = addDays(today(), n), day = plannedDay(k);
     if (day) return `Next: ${esc(day.name)}, ${n === 1 ? 'tomorrow' : parseKey(k).toLocaleDateString('en-IN', { weekday: 'long' })}.`;
@@ -290,10 +294,20 @@ function doneCard(list) {
     <p class="dim">${nextWorkoutLine()}</p>
     <button class="link strong" data-a="openSheet" data-type="workout" data-id="${w.id}">See workout</button></section>`;
 }
+function flexCard(f) {
+  const last = f.last ? (f.gap === 0 ? 'today' : f.gap === 1 ? 'yesterday' : `${f.gap} days ago`) : null;
+  const msg = !f.last ? 'Train when you can. Never more than 4 days between sessions.'
+    : f.gap === 0 ? `Done today. Next by ${niceDate(f.by)}.`
+    : f.due ? (today() === f.by ? 'Today is day 4 since your last session. Train today.' : `${f.gap} days since your last session. Train today if you can.`)
+    : `Last session ${last}. Next by ${niceDate(f.by)}, any day you like.`;
+  return `<section class="card flex-card${f.due && f.gap ? ' due' : ''}"><div class="q-head"><h2>2 to 3 sessions a week</h2><span class="dim sm">${f.done} this week</span></div>
+    <p class="sm">${esc(msg)}</p><p class="dim sm">A, B and C rotate. Until 14 Dec.</p></section>`;
+}
 function viewPlan() {
   const p = state.program;
-  const sel = ui.planDay;
-  const scheduled = plannedDay(dateOfWeekday(sel));
+  const sel = ui.planDay, flex = flexInfo();
+  // Flexible weeks have no weekdays: the next session in the rotation is always ready to start.
+  const scheduled = flex ? flex.next : plannedDay(dateOfWeekday(sel));
   const dayId = scheduled?.id || null;
   const trainedToday = workoutsOn(today());
   const doneToday = trainedToday.length > 0;
@@ -321,7 +335,7 @@ function viewPlan() {
   return `
   <header class="top"><div><h1>Train</h1><button class="crumb" data-a="openSheet" data-type="programs">${esc(p.name)} ${i('next')}</button></div></header>
   ${inDeload() ? `<p class="banner">Lighter week until ${shortDate(state.deloadUntil)}: half the sets, 10% less weight. <button class="link strong" data-a="endDeload">End it</button></p>` : ''}
-  <div class="dstrip">${strip}</div>
+  ${flex ? flexCard(flex) : `<div class="dstrip">${strip}</div>`}
   ${showDone ? `${doneCard(trainedToday)}${coachButton()}` : `${isHome && !doneToday && day ? homeBanner(day.id) : ''}${body}`}
   ${`<section class="block"><h2>${doneToday ? 'Do another workout' : 'Train something else'}</h2>
     <div class="pills">${(doneToday ? p.days : others).map(d => `<button class="pill" data-a="openSheet" data-type="startChoice" data-id="${d.id}">${esc(d.name)}</button>`).join('')}<button class="pill" data-a="startEmpty">Empty workout</button></div></section>`}

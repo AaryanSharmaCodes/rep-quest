@@ -103,6 +103,13 @@ function foodDetail(now) {
 const setLine = (sets, unit) => sets.map(x => `${x.type === 'warmup' ? 'W ' : x.type === 'drop' ? 'D ' : ''}${x.w ? `${round(x.w, 2)}×${x.r}` : `${x.r}${unit === 'sec' ? 's' : ''}`}`).join(', ');
 function trainingDetail(from, to, now) {
   const out = [];
+  if (state.program.flex) {
+    const dates = [...new Set(now.workouts.map(w => w.date))].sort(), prev = lastTrainedBefore(now.days[0]);
+    const all = prev ? [prev, ...dates] : dates;
+    const gaps = all.slice(1).map((d, n) => daysBetween(all[n], d));
+    const open = all.length ? daysBetween(all[all.length - 1], now.days[now.days.length - 1]) : null;
+    out.push(`Flexible weeks (2 to 3 sessions, at most ${state.program.flexMax || 4} days apart): ${dates.length} ${dates.length === 1 ? 'session' : 'sessions'}. Gaps between sessions: ${gaps.join(', ') || 'none'} days${open != null ? `; ${open} days since the last one` : ''}.${Math.max(0, ...gaps, open ?? 0) > (state.program.flexMax || 4) ? ' [GAP OVER LIMIT]' : ''}`);
+  }
   const missed = now.days.filter(k => plannedDay(k) && !workoutsOn(k).length && k < today());
   if (missed.length) out.push(`Missed planned days: ${missed.map(k => `${dayLabel(k)} ${plannedDay(k).name}`).join(' | ')}`);
   out.push('', 'EVERY SESSION (kg×reps, W = warm-up, D = drop set)');
