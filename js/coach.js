@@ -217,6 +217,43 @@ COACH_UPDATES.push({
   },
 });
 
+// 29 Nov, later: morning exams (9 am) on 5, 8, 9, 10 and 14 Dec, shoulder pain on pec deck and reverse pec deck.
+COACH_UPDATES.push((() => {
+  const u5 = COACH_UPDATES.find(u => u.id === 5);
+  const lifts = { ...u5.lifts };
+  delete lifts['Pec deck'];
+  delete lifts['Reverse pec deck'];
+  return {
+    ...u5, id: 6, date: '2026-11-29', title: 'Exam weeks, to 14 Dec',
+    exams: { '2026-12-05': '9:00', '2026-12-08': '9:00', '2026-12-09': '9:00', '2026-12-10': '9:00', '2026-12-14': '9:00' },
+    // Wake 45 minutes earlier each day until 23:30 to 6:30, a day before the first exam, then hold it to the last one.
+    sleepPlan: {
+      '2026-11-30': { bed: 150, wake: 570 },
+      '2026-12-01': { bed: 105, wake: 525 },
+      '2026-12-02': { bed: 60, wake: 480 },
+      '2026-12-03': { bed: 15, wake: 435 },
+      '2026-12-04': { bed: -30, wake: 390 },
+    },
+    swaps: { 'Pec deck': ['Push-up', 2, 10, 25], 'Reverse pec deck': ['Face pull', 2, 15, 20] },
+    rules: [
+      'No fixed gym days until 14 Dec: 2 or 3 full-body sessions a week, never more than 4 days apart. Suggested: Tue 1 Dec (A), Thu 3 Dec (B), Sun 6 Dec (C), Thu 10 Dec after the DSP exam (A), Sat 12 Dec (B).',
+      'Exams at 9 am on 5, 8, 9, 10 and 14 Dec. The day before an exam: no gym, or before 5 pm and short. After an exam is the best time to train.',
+      'Sleep moves 45 minutes earlier every day: tonight asleep by 2:30 and up 9:30, then 1:45 / 8:45, 1:00 / 8:00, 0:15 / 7:15, and from 4 Dec 11:30 pm / 6:30 am until 14 Dec. The Sleep card shows tonight\'s time. Set the alarm and get up even after a bad night; that is what moves the clock.',
+      'While shifting: daylight within 30 minutes of waking, no naps (20 minutes before 3 pm at most), coffee only before 2 pm, screens dim after 10 pm.',
+      'Shoulders: pec deck is out (push-ups instead) and reverse pec deck is out (light face pulls, only if pain-free). Any lift that hurts the shoulder: stop it and tell me. Pain at rest, at night or getting worse: see the medical centre.',
+      'Legs are in every session now: split squats, lying leg curl and hip thrust have never been done; do them.',
+      'Calories 2,600, protein 160 g (120 g Tuesday). One peanut butter banana shake a day, pizza once a week.',
+      'Every day: 2 fruits, a cup of raw veg or sprouts, 1 tablespoon of flaxseed. Easy hostel snacks are in the check-in reply.',
+      'Log meals when you eat them, and write 2 lines in "How did the week feel" on Sunday.',
+    ],
+    lifts: {
+      ...lifts,
+      'Push-up': { w: null, reps: [15, 12], note: 'Instead of pec deck. Stop if the shoulder hurts.' },
+      'Face pull': { w: null, reps: [15, 15], note: 'Light, pain-free only. Pull to your forehead, elbows high.' },
+    },
+  };
+})());
+
 // Runs inside migrate on the loaded save, so it works on any copy (phone, cloud) and only once per update.
 function applyCoach(s) {
   if (!s.onboarded) return;
@@ -225,7 +262,7 @@ function applyCoach(s) {
   COACH_UPDATES.filter(u => u.id <= (window.__coachMax || Infinity)).forEach(u => {
     if (done.includes(u.id)) {
       // Already applied: the notes and lift calls can still be reworded in a later release, so the saved copy follows them.
-      if (s.coach?.id === u.id) s.coach = { ...s.coach, title: u.title, rules: u.rules, lifts: u.lifts, others: u.others || s.coach.others || '', sleep: u.sleep || null, until: u.until || null };
+      if (s.coach?.id === u.id) s.coach = { ...s.coach, title: u.title, rules: u.rules, lifts: u.lifts, others: u.others || s.coach.others || '', sleep: u.sleep || null, until: u.until || null, sleepPlan: u.sleepPlan || null, exams: u.exams || null };
       return;
     }
     if (u.targets) {
@@ -237,7 +274,11 @@ function applyCoach(s) {
     Object.entries(u.ranges || {}).forEach(([name, [lo, hi]]) => {
       (s.program?.days || []).forEach(d => d.exercises.forEach(e => { if (e.name === name) { e.lo = lo; e.hi = hi; } }));
     });
-    s.coach = { id: u.id, date: u.date, from: u.from, title: u.title, rules: u.rules, lifts: u.lifts, ranges: u.ranges || {}, others: u.others || s.coach?.others || '', sleep: u.sleep || null, until: u.until || null };
+    s.coach = { id: u.id, date: u.date, from: u.from, title: u.title, rules: u.rules, lifts: u.lifts, ranges: u.ranges || {}, others: u.others || s.coach?.others || '', sleep: u.sleep || null, until: u.until || null, sleepPlan: u.sleepPlan || null, exams: u.exams || null };
+    // Exercise swaps in the current plan (e.g. a lift that hurts): { old: [new, sets, lo, hi] }.
+    Object.entries(u.swaps || {}).forEach(([from, [to, sets, lo, hi]]) => {
+      (s.program?.days || []).forEach(d => { d.exercises = d.exercises.map(e => (e.name === from ? { ...planRow(to, sets, lo, hi), id: e.id } : e)); });
+    });
     // One-off day moves, by day name in the current plan: { '2026-11-27': null, '2026-11-28': 'Pull' }.
     Object.entries(u.dayPlan || {}).forEach(([k, name]) => {
       s.dayPlan = s.dayPlan || {};
@@ -311,8 +352,8 @@ function flexInfo() {
 const PHASE_PROGRAMS = {
   exam() {
     const a = D('Full body A', [['Machine chest press', 3, 6, 10], ['Lat pulldown', 3, 8, 12], ['Hack squat or leg press', 3, 10, 12], ['Seated leg curl', 3, 10, 15], ['Cable lateral raises', 3, 12, 20], ['Rope triceps pushdown', 2, 10, 15], ['Cable biceps curls', 2, 12, 15]]);
-    const b = D('Full body B', [['Incline machine chest press', 3, 8, 12], ['Chest-supported row', 3, 8, 12], ['Bulgarian split squat', 2, 8, 12], ['Lying leg curl', 3, 10, 15], ['Machine lateral raises', 3, 12, 20], ['Reverse pec deck', 2, 12, 20], ['Standing calf raises', 3, 12, 15]]);
-    const c = D('Full body C', [['Machine shoulder press', 3, 8, 12], ['Seated cable row', 3, 8, 12], ['Hack squat or leg press', 3, 10, 12], ['Leg extension', 2, 10, 15], ['Hip thrust machine', 2, 10, 12], ['Pec deck', 2, 12, 15], ['Hammer curls', 2, 10, 15], ['Machine crunch', 2, 12, 15]]);
+    const b = D('Full body B', [['Incline machine chest press', 3, 8, 12], ['Chest-supported row', 3, 8, 12], ['Bulgarian split squat', 2, 8, 12], ['Lying leg curl', 3, 10, 15], ['Machine lateral raises', 3, 12, 20], ['Face pull', 2, 15, 20], ['Standing calf raises', 3, 12, 15]]);
+    const c = D('Full body C', [['Machine shoulder press', 3, 8, 12], ['Seated cable row', 3, 8, 12], ['Hack squat or leg press', 3, 10, 12], ['Leg extension', 2, 10, 15], ['Hip thrust machine', 2, 10, 12], ['Push-up', 2, 10, 25], ['Hammer curls', 2, 10, 15], ['Machine crunch', 2, 12, 15]]);
     // No fixed days: he picks when, 2 to 3 times a week, never more than 4 days apart. A, B, C rotate.
     return { key: 'exam', name: 'Exam weeks, full body', days: [a, b, c], schedule: {}, flex: true, flexMax: 4 };
   },

@@ -53,9 +53,17 @@ function sleepTiming(days) {
 }
 
 // The coach's sleep goal for the week: fall asleep by `bed` and be up by `wake` (minutes from the wake day's midnight).
-const sleepGoal = () => { const g = state.coach?.sleep; return g && coachLive() ? g : null; };
+// A coach update can give a goal per date (sleepPlan, stepping earlier before exams); the latest one on or before the day wins.
+function sleepGoal(k = today()) {
+  const c = state.coach;
+  if (!c || !coachLive()) return null;
+  const keys = Object.keys(c.sleepPlan || {}).filter(d => d <= k).sort();
+  return keys.length ? c.sleepPlan[keys[keys.length - 1]] : c.sleep || null;
+}
+// Exam dates and start times from the coach (e.g. { '2026-12-05': '09:00' }).
+const examOn = k => (coachLive() && state.coach?.exams?.[k]) || null;
 // A night is on goal when he fell asleep no more than 30 minutes after the goal and was up no more than 30 minutes late.
-function onSleepGoal(k, g = sleepGoal()) {
+function onSleepGoal(k, g = sleepGoal(k)) {
   const n = mainNight(k);
   return g && n ? n.start <= g.bed + 30 && n.end <= g.wake + 30 : null;
 }
@@ -75,12 +83,15 @@ function sleepCard(k) {
 }
 
 function sleepGoalLine(k) {
-  const g = sleepGoal();
+  const g = sleepGoal(k);
   if (!g) return '';
   const days = datesIn(addDays(k, -6), k).filter(x => x >= state.coach.from);
-  const scored = days.map(x => onSleepGoal(x, g)).filter(x => x != null);
-  const today_ = onSleepGoal(k, g);
-  return `<p class="sl-goal${today_ === true ? ' hit' : today_ === false ? ' miss' : ''}">Coach goal: asleep by ${clock12(g.bed)}, up by ${clock12(g.wake)}${today_ === true ? '. On goal last night.' : today_ === false ? '. Missed last night.' : '.'}${scored.length ? ` ${scored.filter(Boolean).length} of ${scored.length} nights on goal this week.` : ''}</p>`;
+  const scored = days.map(x => onSleepGoal(x)).filter(x => x != null);
+  const today_ = onSleepGoal(k);
+  // Tonight's goal: the one for tomorrow morning, which may be earlier than last night's.
+  const next = sleepGoal(addDays(k, 1)), exam = examOn(addDays(k, 1));
+  const tonight = k === today() && next ? `<br><b>${exam ? `Exam tomorrow at ${exam}. ` : ''}Tonight: asleep by ${clock12(next.bed)}, alarm ${clock12(next.wake)}.</b>` : '';
+  return `<p class="sl-goal${today_ === true ? ' hit' : today_ === false ? ' miss' : ''}">Last night's goal: asleep by ${clock12(g.bed)}, up by ${clock12(g.wake)}${today_ === true ? '. On goal.' : today_ === false ? '. Missed.' : '.'}${scored.length ? ` ${scored.filter(Boolean).length} of ${scored.length} nights on goal this week.` : ''}${tonight}</p>`;
 }
 const tlPct = (m, kind) => { const [lo, hi] = SLEEP_WINDOW[kind]; return clamp((m - lo) / (hi - lo) * 100, 0, 100); };
 function sleepSheet(s) {
@@ -214,10 +225,12 @@ function rhythmReport(days) {
     const parts = logged.map(sleepParts);
     out.push(`Average ${round(avg(parts.map(p => p.total)), 1)} h a day (night ${round(avg(parts.map(p => p.night)), 1)} + naps ${round(avg(parts.map(p => p.naps)), 1)}), ${logged.length} of ${days.length} days logged. Naps on ${parts.filter(p => p.napCount).length} days.`);
     const t = sleepTiming(days);
-    const g = sleepGoal();
+    const g = sleepGoal(days[days.length - 1]);
     if (g) {
-      const scored = days.filter(k => k >= state.coach.from).map(k => [k, onSleepGoal(k, g)]).filter(([, v]) => v != null);
-      out.push(`Coach sleep goal: asleep by ${clock24(g.bed)}, up by ${clock24(g.wake)}. On goal ${scored.filter(([, v]) => v).length} of ${scored.length} nights${scored.length ? ` (missed: ${scored.filter(([, v]) => !v).map(([k]) => dayLabel(k)).join(', ') || 'none'})` : ''}.`);
+      const scored = days.filter(k => k >= state.coach.from).map(k => [k, onSleepGoal(k)]).filter(([, v]) => v != null);
+      const each = days.filter(k => k >= state.coach.from && sleepGoal(k)).map(k => { const x = sleepGoal(k), n = mainNight(k); return `${dayLabel(k)} goal ${clock24(x.bed)}–${clock24(x.wake)}${n ? `, did ${clock24(n.start)}–${clock24(n.end)}` : ', not logged'}${examOn(k) ? ` (exam ${examOn(k)})` : ''}`; });
+      out.push(`Coach sleep goals (on goal = asleep within 30 min of the goal and up by 30 min after): on goal ${scored.filter(([, v]) => v).length} of ${scored.length} nights${scored.length ? ` (missed: ${scored.filter(([, v]) => !v).map(([k]) => dayLabel(k)).join(', ') || 'none'})` : ''}.`);
+      if (state.coach.sleepPlan && each.length) out.push(...each);
     }
     if (t) out.push(`Fell asleep on average ${clock24(t.bed)}${t.bedSd != null ? `, spread ± ${Math.round(t.bedSd)} min` : ''} (earliest ${clock24(t.bedLo)}, latest ${clock24(t.bedHi)}). Woke on average ${clock24(t.wake)}${t.wakeSd != null ? `, spread ± ${Math.round(t.wakeSd)} min` : ''} (earliest ${clock24(t.wakeLo)}, latest ${clock24(t.wakeHi)}). ${t.n} nights with times.`);
   }

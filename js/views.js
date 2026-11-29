@@ -300,7 +300,9 @@ function flexCard(f) {
     : f.gap === 0 ? `Done today. Next by ${niceDate(f.by)}.`
     : f.due ? (today() === f.by ? 'Today is day 4 since your last session. Train today.' : `${f.gap} days since your last session. Train today if you can.`)
     : `Last session ${last}. Next by ${niceDate(f.by)}, any day you like.`;
-  return `<section class="card flex-card${f.due && f.gap ? ' due' : ''}"><div class="q-head"><h2>2 to 3 sessions a week</h2><span class="dim sm">${f.done} this week</span></div>
+  const examToday = examOn(today()), examTomorrow = examOn(addDays(today(), 1));
+  const examNote = examTomorrow ? `Exam tomorrow at ${examTomorrow}: skip the gym today, or go before 5 pm and keep it short.` : examToday ? `Exam today at ${examToday}. Training after it is fine if you slept well.` : '';
+  return `<section class="card flex-card${f.due && f.gap ? ' due' : ''}">${examNote ? `<p class="sm exam-note">${esc(examNote)}</p>` : ''}<div class="q-head"><h2>2 to 3 sessions a week</h2><span class="dim sm">${f.done} this week</span></div>
     <p class="sm">${esc(msg)}</p><p class="dim sm">A, B and C rotate. Until 14 Dec.</p></section>`;
 }
 function viewPlan() {
@@ -323,7 +325,7 @@ function viewPlan() {
     <ol class="plan-list">${day.exercises.map(e => {
       const n = targetFor(e), last = exerciseHistory(state.workouts, e.name, 1)[0];
       const lastLine = last ? `Last: ${esc(lastTimeText(last.sets, e.unit))}` : '';
-      return `<li data-flip data-key="plan-${esc(e.id)}"><button data-a="openSheet" data-type="lift" data-name="${esc(e.name)}"><span class="pl-name">${esc(e.name)}</span><span class="pl-sub">${e.sets} × ${e.lo} to ${e.hi}${e.unit === 'sec' ? ' s' : ''}</span>${lastLine ? `<span class="pl-next pl-last">${lastLine}</span>` : ''}<span class="pl-next">${n.w ? `${esc(n.headline)}: ${round(n.w, 2)} kg` : esc(n.headline)}</span></button></li>`;
+      return `<li data-flip data-key="plan-${esc(e.id)}"><button data-a="openSheet" data-type="lift" data-name="${esc(e.name)}"><span class="pl-name">${esc(e.name)}</span><span class="pl-sub">${e.sets} × ${e.lo} to ${e.hi}${e.unit === 'sec' ? ' s' : ''}</span>${lastLine ? `<span class="pl-next pl-last">${lastLine}</span>` : ''}<span class="pl-next">${n.w ? `${esc(n.headline)}: ${round(n.w, 2)} kg` : n.kind === 'coach' && n.reps?.length ? `Coach target: ${n.reps.join(', ')} ${e.unit === 'sec' ? 's' : 'reps'}` : esc(n.headline)}</span></button></li>`;
     }).join('')}</ol>
     ${doneToday ? '' : `<button class="btn solid wide" data-a="startDay" data-id="${day.id}">${inDeload() ? 'Start lighter session' : isHome ? 'Start home workout' : 'Start workout'}</button>${isHome ? '' : homeButton(day.id)}`}
     ${coachButton()}

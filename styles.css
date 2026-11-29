@@ -867,3 +867,5 @@ html[data-motion=gentle] *, html[data-motion=gentle] *::before, html[data-motion
 .flex-card { margin: 6px 0 16px; }
 .flex-card.due { border-color: var(--warn); }
 .flex-card.due .sm:not(.dim) { color: var(--warn); }
+
+.exam-note { margin: 0 0 8px; padding: 8px 12px; border-radius: var(--r-sm); border: 1px solid var(--warn); color: var(--warn); }
