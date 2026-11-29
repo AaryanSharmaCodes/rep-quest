@@ -173,11 +173,56 @@ COACH_UPDATES.push((() => {
   };
 })());
 
+// Check-in #3 (29 Nov): first full exam week. Calories stay 2,600 (the exam phase already set them). Weights from last week's logs.
+COACH_UPDATES.push({
+  id: 5, date: '2026-11-29', from: '2026-11-30', until: '2026-12-14', title: 'Exam week 1, to 6 Dec',
+  others: 'Creatine monohydrate 5 g (raised from 3 g on 15 Nov). Nova-Glow replaced liposomal glutathione 600 mg on 18 Nov.',
+  sleep: { bed: 150, wake: 570 }, // asleep by 2:30 am, up by 9:30 am: one hour earlier, because exams start in the morning
+  rules: [
+    'No fixed gym days until 14 Dec: 2 or 3 full-body sessions a week, never more than 4 days apart. The Train tab shows the next one (A, B, C in turn) and the date to train by. Your last session was Saturday, so the first one is due by Wednesday.',
+    'Plan sessions around exams: train on the days after an exam or between study blocks, never the evening before an exam. Your DSP compre is Thursday 10 Dec: no gym on 9 Dec.',
+    'Legs are in every session now: quads, hamstrings and glutes were LOW for 3 weeks running. Bulgarian split squats, lying leg curl and hip thrust have never been done; do them this week.',
+    'Same weights on every set (you nailed this on leg press, 100 × 10, 10, 10). No dropping to a lighter second set on pec deck.',
+    'Calories 2,600, protein 160 g (120 g Tuesday). Fat is still about 100 g: one peanut butter banana shake a day, not two, and pizza only once a week.',
+    'Every day: 1 bowl of sabzi or salad with something green (palak, methi, beans) and 1 tablespoon of flaxseed (alsi). Potassium, vitamin K and plant omega-3 are all low.',
+    'Sleep: asleep by 2:30 and up by 9:30, one hour earlier than now, so morning exams don\'t catch you on 4 hours. No naps after 4 pm; the 6 to 9 pm naps are what keep you awake till 4. Before an exam: at least 6.5 hours, no all-nighters.',
+    'Coffee: last one by 6 pm. On exam days, a coffee 30 to 60 minutes before the exam.',
+    'Log meals when you eat them (they all get the time you log them), and write 2 lines in "How did the week feel" on Sunday.',
+  ],
+  lifts: {
+    // Full body A
+    'Machine chest press': { w: 85, reps: [8, 8, 8], note: '80 × 9, 9, 11 last time. Up to 85.' },
+    'Lat pulldown': { w: 55, reps: [10, 9, 9], note: '50 kg got 10 to 12 on both grips. Try 55.' },
+    'Hack squat or leg press': { w: 100, reps: [11, 11, 11], note: 'Same machine as last Wednesday\'s leg press (100 × 10, 10, 10).' },
+    'Seated leg curl': { fail: 'last', w: 45, reps: [13, 12, 12], note: '' },
+    'Cable lateral raises': { fail: 'last', w: 10, reps: [18, 17, 17], note: 'At 20, 20, 20 go to 12.5 kg.' },
+    'Rope triceps pushdown': { fail: 'last', w: 50, reps: [10, 10], note: 'Stuck at 45 × 12 for 4 sessions. Move to 50 and build up from 10.' },
+    'Cable biceps curls': { fail: 'last', w: 45, reps: [13, 12], note: '' },
+    // Full body B
+    'Incline machine chest press': { w: 55, reps: [10, 9, 9], note: 'Use the incline machine this time, not the cable fly.' },
+    'Chest-supported row': { w: 80, reps: [11, 11, 11], note: '' },
+    'Bulgarian split squat': { w: null, reps: [10, 10], note: 'Skipped 3 weeks running. Bodyweight is fine to start, 2 sets per leg.' },
+    'Lying leg curl': { fail: 'last', w: null, reps: [12, 12, 12], note: 'Never done yet. Find a weight for 12.' },
+    'Machine lateral raises': { fail: 'last', w: null, reps: [15, 14, 14], note: '' },
+    'Reverse pec deck': { fail: 'last', w: 45, reps: [15, 13], note: '' },
+    'Standing calf raises': { w: 25, reps: [14, 14, 14], note: '' },
+    // Full body C
+    'Machine shoulder press': { w: 30, reps: [12, 11, 11], note: 'Same machine. At 12, 12, 12, add 2.5 to 5 kg.' },
+    'Seated cable row': { w: 50, reps: [10, 10, 10], note: '' },
+    'Leg extension': { fail: 'last', w: 50, reps: [14, 13], note: '' },
+    'Hip thrust machine': { w: null, reps: [12, 12], note: 'Never done yet. Glutes are your lowest muscle.' },
+    'Pec deck': { fail: 'last', w: 75, reps: [13, 12], note: 'Both sets at 75.' },
+    'Hammer curls': { w: 17.5, reps: [11, 10], note: '' },
+    'Machine crunch': { fail: 'last', w: 25, reps: [15, 14], note: '' },
+  },
+});
+
 // Runs inside migrate on the loaded save, so it works on any copy (phone, cloud) and only once per update.
 function applyCoach(s) {
   if (!s.onboarded) return;
   const done = s.coachDone || [];
-  COACH_UPDATES.forEach(u => {
+  // window.__coachMax lets an older test see only the updates that existed in its week.
+  COACH_UPDATES.filter(u => u.id <= (window.__coachMax || Infinity)).forEach(u => {
     if (done.includes(u.id)) {
       // Already applied: the notes and lift calls can still be reworded in a later release, so the saved copy follows them.
       if (s.coach?.id === u.id) s.coach = { ...s.coach, title: u.title, rules: u.rules, lifts: u.lifts, others: u.others || s.coach.others || '', sleep: u.sleep || null, until: u.until || null };
