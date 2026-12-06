@@ -296,7 +296,8 @@ function doneCard(list) {
 }
 function flexCard(f) {
   const last = f.last ? (f.gap === 0 ? 'today' : f.gap === 1 ? 'yesterday' : `${f.gap} days ago`) : null;
-  const msg = !f.last ? 'Train when you can. Never more than 4 days between sessions.'
+  const msg = f.paused ? `Exam crunch: no gym needed until ${niceDate(state.coach.pauseUntil)}. Sleep, protein and your exams come first. A session is welcome if you have time.`
+    : !f.last ? 'Train when you can. Never more than 4 days between sessions.'
     : f.gap === 0 ? `Done today. Next by ${niceDate(f.by)}.`
     : f.due ? (today() === f.by ? 'Today is day 4 since your last session. Train today.' : `${f.gap} days since your last session. Train today if you can.`)
     : `Last session ${last}. Next by ${niceDate(f.by)}, any day you like.`;

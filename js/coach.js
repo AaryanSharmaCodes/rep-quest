@@ -284,6 +284,36 @@ COACH_UPDATES.push((() => {
   };
 })());
 
+// Monthly review #4 (6 Dec): exams are crushing sleep and meals until the DSP exam on 10 Dec, then one more on 14 Dec.
+COACH_UPDATES.push((() => {
+  const u7 = COACH_UPDATES.find(u => u.id === 7);
+  return {
+    ...u7, id: 8, date: '2026-12-06', from: '2026-12-06', title: 'Exam crunch, to 14 Dec', swaps: undefined,
+    targets: { kcal: 2400, protein: 140, carbs: 291, fat: 75 },
+    reason: 'Coach: exam crunch minimums until 10 Dec',
+    targetLog: [{ date: '2026-12-11', kcal: 2600, protein: 160, carbs: 321, fat: 75, reason: 'Coach: after the DSP exam, back to exam-week targets' }],
+    pauseUntil: '2026-12-10',
+    dayPatch: { '2026-12-06': { weight: 78.6 } },
+    sleepPlan: {
+      '2026-12-07': { bed: 120, wake: 540 },
+      '2026-12-08': { bed: 60, wake: 465 },
+      '2026-12-11': { bed: 150, wake: 600 },
+      '2026-12-12': { bed: 90, wake: 540 },
+      '2026-12-14': { bed: 60, wake: 465 },
+    },
+    rules: [
+      'Until 10 Dec: exam crunch. No gym needed and the app won\'t nag you. A free hour? Do the next full-body session; even 30 minutes of its first 4 exercises counts.',
+      'From 11 Dec: train again. The next session on Fri 11 or Sat 12, and a short one on Sun 13 before 5 pm if you can. Last exam Mon 14 at 9 am.',
+      'Food minimums until 10 Dec: 2,400 kcal and 140 g protein. Quick wins: muesli with milk, grilled chicken, eggs, dahi, whey, a banana. From 11 Dec, back to 2,600 and 160 g.',
+      'No all-nighters. You slept 1 hour before the 5 Dec exam. Sleep is when what you studied gets stored; 5 to 6 hours beats none. Lie down by 1 am the night before each exam, even if you are not done.',
+      'Sleep: tonight asleep by 2:00, up 9:00. The nights before the 8th, 9th and 10th: asleep by 1:00, alarm 7:45. After the DSP exam, sleep in till 10:00 on the 11th, then 1:30 / 9:00, and 1:00 / 7:45 before the 14th.',
+      'After an exam: nap up to 90 minutes, finished by 4 pm. Not 6 hours, or the night is gone.',
+      'Every day, even in the crunch: fish oil, magnesium, creatine 5 g. Newcee and Nova-Glow when you remember.',
+      'Weigh in when you wake (5 seconds) and log what you eat, even roughly. Today\'s 78.6 kg is filled in for you.',
+    ],
+  };
+})());
+
 // Runs inside migrate on the loaded save, so it works on any copy (phone, cloud) and only once per update.
 function applyCoach(s) {
   if (!s.onboarded) return;
@@ -292,7 +322,7 @@ function applyCoach(s) {
   COACH_UPDATES.filter(u => u.id <= (window.__coachMax || Infinity)).forEach(u => {
     if (done.includes(u.id)) {
       // Already applied: the notes and lift calls can still be reworded in a later release, so the saved copy follows them.
-      if (s.coach?.id === u.id) s.coach = { ...s.coach, title: u.title, rules: u.rules, lifts: u.lifts, others: u.others || s.coach.others || '', sleep: u.sleep || null, until: u.until || null, sleepPlan: u.sleepPlan || null, exams: u.exams || null };
+      if (s.coach?.id === u.id) s.coach = { ...s.coach, title: u.title, rules: u.rules, lifts: u.lifts, others: u.others || s.coach.others || '', sleep: u.sleep || null, until: u.until || null, sleepPlan: u.sleepPlan || null, exams: u.exams || null, pauseUntil: u.pauseUntil || null };
       return;
     }
     if (u.targets) {
@@ -304,7 +334,17 @@ function applyCoach(s) {
     Object.entries(u.ranges || {}).forEach(([name, [lo, hi]]) => {
       (s.program?.days || []).forEach(d => d.exercises.forEach(e => { if (e.name === name) { e.lo = lo; e.hi = hi; } }));
     });
-    s.coach = { id: u.id, date: u.date, from: u.from, title: u.title, rules: u.rules, lifts: u.lifts, ranges: u.ranges || {}, others: u.others || s.coach?.others || '', sleep: u.sleep || null, until: u.until || null, sleepPlan: u.sleepPlan || null, exams: u.exams || null };
+    s.coach = { id: u.id, date: u.date, from: u.from, title: u.title, rules: u.rules, lifts: u.lifts, ranges: u.ranges || {}, others: u.others || s.coach?.others || '', sleep: u.sleep || null, until: u.until || null, sleepPlan: u.sleepPlan || null, exams: u.exams || null, pauseUntil: u.pauseUntil || null };
+    // Dated target changes for later days (e.g. back up after the hardest exams): { date, kcal, protein, carbs, fat, reason }.
+    (u.targetLog || []).forEach(t => {
+      s.targetLog = (s.targetLog || []).filter(x => x.date !== t.date);
+      s.targetLog.push({ ...t });
+    });
+    // Values he told Claude but forgot to enter, filled in only where the day has none: { date: { weight: 78.6 } }.
+    Object.entries(u.dayPatch || {}).forEach(([k, vals]) => {
+      const d = (s.days[k] = s.days[k] || {});
+      Object.entries(vals).forEach(([f, v]) => { if (d[f] == null) d[f] = v; });
+    });
     // Exercise swaps in the current plan (e.g. a lift that hurts): { old: [new, sets, lo, hi] }.
     // An optional 5th item { sets, lo, hi } only touches rows that match it exactly (rows an earlier swap made).
     Object.entries(u.swaps || {}).forEach(([from, [to, sets, lo, hi, only]]) => {
@@ -367,9 +407,10 @@ function flexNextOn(k = today()) {
 }
 const lastTrainedBefore = k => state.workouts.filter(w => w.date < k).map(w => w.date).sort().pop() || null;
 // A day becomes a training day only once it's been flexMax days since the last session.
+const flexPaused = (k = today()) => !!state.coach?.pauseUntil && coachLive() && k <= state.coach.pauseUntil;
 function flexDueDay(k) {
   const p = state.program;
-  if (!p.flex) return null;
+  if (!p.flex || flexPaused(k)) return null;
   const last = lastTrainedBefore(k);
   return last && daysBetween(last, k) >= (p.flexMax || 4) ? flexNextOn(k) : null;
 }
@@ -379,7 +420,8 @@ function flexInfo() {
   const now = today(), last = state.workouts.map(w => w.date).filter(d => d <= now).sort().pop() || null;
   const wk = weekStart(now), done = new Set(state.workouts.filter(w => w.date >= wk && w.date <= now).map(w => w.date)).size;
   const by = last ? addDays(last, p.flexMax || 4) : null;
-  return { next: flexNextOn(now), last, gap: last ? daysBetween(last, now) : null, by, done, due: !!by && now >= by };
+  const paused = flexPaused(now);
+  return { next: flexNextOn(now), last, gap: last ? daysBetween(last, now) : null, by: paused ? addDays(state.coach.pauseUntil, 1) : by, done, due: !paused && !!by && now >= by, paused };
 }
 
 // Plans used only during a phase. Machines and names are the ones he already uses, so his history carries over.

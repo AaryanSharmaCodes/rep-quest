@@ -131,7 +131,10 @@ function trainingDetail(from, to, now) {
   }));
   const target = state.muscleGoal || { lo: 10, hi: 20 };
   const muscles = [...new Set([...Object.keys(MUSCLE_NAMES), ...Object.keys(vol)])];
-  out.push('', `SETS PER MUSCLE THIS WEEK (main muscle 1, helper ½; target ${target.lo} to ${target.hi}; warm-ups not counted)`);
+  // Over a month the totals are turned into an average week, so they compare with the weekly target.
+  const weeks = Math.max(1, now.days.length / 7);
+  if (weeks > 1.5) Object.keys(vol).forEach(m => { vol[m] /= weeks; });
+  out.push('', `SETS PER MUSCLE ${weeks > 1.5 ? `PER WEEK (average of ${round(weeks, 1)} weeks)` : 'THIS WEEK'} (main muscle 1, helper ½; target ${target.lo} to ${target.hi}; warm-ups not counted)`);
   const minor = new Set(['forearms', 'lower back', 'front delts']); // trained enough by the big lifts
   out.push(muscles.map(m => `${MUSCLE_NAMES[m] || m} ${round(vol[m] || 0, 1)}${(vol[m] || 0) < target.lo && !minor.has(m) ? ' [LOW]' : (vol[m] || 0) > target.hi ? ' [HIGH]' : ''}`).join(' | '));
   // How the coach's targets went.
@@ -163,7 +166,7 @@ function checkInReport(s = checkInStatus()) {
   lines.push(`Goal: ${GOALS[state.goal.mode]?.label || state.goal.mode}. Targets: ${fmt(t.kcal)} kcal, ${t.protein} g protein${Object.entries(t.dayProtein || {}).map(([wd, g]) => ` (${g} g on ${DAY_NAMES[wd]}s)`).join('')}, ${t.carbs} g carbs, ${t.fat} g fat.`);
   const lastSet = state.targetLog[state.targetLog.length - 1];
   if (lastSet) lines.push(`Targets last changed ${dayLabel(lastSet.date)}: ${lastSet.reason || 'edited'}.`);
-  lines.push(`Me: ${[p.heightCm && `${p.heightCm} cm`, p.age && `${p.age} y`, p.sex].filter(Boolean).join(', ') || 'details not set'}. Plan: ${state.program.name}, ${Object.keys(state.program.schedule).length} days a week.`);
+  lines.push(`Me: ${[p.heightCm && `${p.heightCm} cm`, p.age && `${p.age} y`, p.sex].filter(Boolean).join(', ') || 'details not set'}. Plan: ${state.program.name}, ${state.program.flex ? `2 to 3 flexible days a week, at most ${state.program.flexMax || 4} days apart` : `${Object.keys(state.program.schedule).length} days a week`}.`);
 
   lines.push('', 'WEIGHT (kg, morning)');
   lines.push(now.weights.length ? now.weights.map(w => `${dayLabel(w.k)} ${w.v}`).join(' | ') : 'No weigh-ins.');
