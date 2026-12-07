@@ -61,7 +61,7 @@ function scheduleSave() { if (state) state.editedAt = Date.now(); clearTimeout(s
 function flushSave() { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; writeSave(); } }
 
 /* ---------- State ---------- */
-const APP_VERSION = 38; // matches CACHE in sw.js
+const APP_VERSION = 39; // matches CACHE in sw.js
 const THEMES = [
   { id: 'game', name: 'Quest', bar: '#170e33', fx: ['#b78eff', '#dfceff', '#ffffff', '#7f5cff'], shapes: ['star', 'circle'], burst: 1 },
   { id: 'light', name: 'Minimal', bar: '#f7f7f4', fx: ['#17171a', '#8a8a8e', '#c9c9c5'], shapes: ['circle'], burst: 0.6 },
@@ -336,6 +336,8 @@ function questsFor(k) {
   };
   return QUESTS.map(q => ({ ...q, done: done[q.id] }));
 }
+// A pause (e.g. the extreme exam period): nothing is scored on these days, and they never break a streak.
+const appPaused = (k = today()) => { const p = state.pause; return !!p && k >= p.from && k <= p.until; };
 function dayCounts(k) {
   // A rest day's free quest alone doesn't keep a streak alive: something has to be logged.
   const d = peekDay(k), t = dayTotals(k);
@@ -359,8 +361,9 @@ function computeStats() {
     w.exercises.forEach(e => e.sets.forEach(s => { if (isWorking(s)) { sets++; volume += (s.w || 0) * (s.r || 0); } }));
   });
   let streak = 0, cursor = today();
-  if (!dayCounts(cursor)) cursor = addDays(cursor, -1); // today isn't over yet, so it can't break a streak
-  while (dayCounts(cursor)) { streak++; cursor = addDays(cursor, -1); }
+  if (!dayCounts(cursor) && !appPaused(cursor)) cursor = addDays(cursor, -1); // today isn't over yet, so it can't break a streak
+  // Paused days are stepped over: they neither add to the streak nor end it.
+  for (let n = 0; n < 4000 && (appPaused(cursor) || dayCounts(cursor)); n++) { if (!appPaused(cursor)) streak++; cursor = addDays(cursor, -1); }
   return { xp, volume, sets, prs, clearedDays, streak, workouts: state.workouts.length, ...levelFor(xp) };
 }
 

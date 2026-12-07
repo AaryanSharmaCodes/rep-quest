@@ -25,7 +25,8 @@ function periodNumbers(from, to) {
   const days = datesIn(from, to);
   const weights = days.filter(k => peekDay(k).weight != null).map(k => ({ k, v: peekDay(k).weight }));
   // Today's food isn't finished yet, so it only counts once it's close to target.
-  const food = days.filter(k => dayTotals(k).items > 0 && (k < today() || dayTotals(k).kcal >= targetsOn(k).kcal * 0.8));
+  // Paused days (extreme exam period) are not scored, so they stay out of the food averages.
+  const food = days.filter(k => !appPaused(k) && dayTotals(k).items > 0 && (k < today() || dayTotals(k).kcal >= targetsOn(k).kcal * 0.8));
   return {
     days, weights, food,
     weight: weights.length ? avg(weights.map(w => w.v)) : null,
@@ -168,6 +169,8 @@ function checkInReport(s = checkInStatus()) {
   if (lastSet) lines.push(`Targets last changed ${dayLabel(lastSet.date)}: ${lastSet.reason || 'edited'}.`);
   lines.push(`Me: ${[p.heightCm && `${p.heightCm} cm`, p.age && `${p.age} y`, p.sex].filter(Boolean).join(', ') || 'details not set'}. Plan: ${state.program.name}, ${state.program.flex ? `2 to 3 flexible days a week, at most ${state.program.flexMax || 4} days apart` : `${Object.keys(state.program.schedule).length} days a week`}.`);
 
+  const paused = now.days.filter(k => appPaused(k));
+  if (paused.length) lines.push(`${state.pause.name}: app paused ${dayLabel(paused[0])} to ${dayLabel(paused[paused.length - 1])}. Those days are not scored (food averages, sleep goals, training gaps).`);
   lines.push('', 'WEIGHT (kg, morning)');
   lines.push(now.weights.length ? now.weights.map(w => `${dayLabel(w.k)} ${w.v}`).join(' | ') : 'No weigh-ins.');
   lines.push(`Average ${r1(now.weight)} from ${now.weights.length} weigh-ins. Previous ${prev.days.length} days: ${r1(prev.weight)} from ${prev.weights.length}.${now.weight != null && prev.weight != null ? ` Change ${signed(round(now.weight - prev.weight, 2), 2)} kg.` : ''}`);
@@ -225,7 +228,7 @@ function checkInReport(s = checkInStatus()) {
 /* ---------- Where it shows ---------- */
 function checkInCard() {
   const s = checkInStatus();
-  if (!s.isDue) return '';
+  if (!s.isDue || appPaused()) return ''; // no check-in nudges during a pause
   return `<button class="card checkin-due" data-a="openSheet" data-type="checkIn">
     <span><b>${checkInName(s)} ${s.late > 0 ? `was due ${s.late === 1 ? 'yesterday' : `${s.late} days ago`}` : 'is due today'}</b>
     <em>Measure your waist, then copy your report for Claude.</em></span>${i('next')}</button>`;

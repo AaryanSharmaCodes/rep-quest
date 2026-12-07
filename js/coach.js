@@ -314,6 +314,27 @@ COACH_UPDATES.push((() => {
   };
 })());
 
+// 7 Dec: he asked to pause the app entirely until the DSP exam on 10 Dec ("extreme exam period"). Back on 11 Dec.
+COACH_UPDATES.push((() => {
+  const u8 = COACH_UPDATES.find(u => u.id === 8);
+  return {
+    ...u8, id: 9, date: '2026-12-07', targetLog: undefined, dayPatch: undefined, targets: undefined,
+    pause: {
+      name: 'Extreme exam period', from: '2026-12-07', until: '2026-12-10',
+      tips: [
+        'Before each exam: lie down by 1 am, alarm 7:45. No all-nighters.',
+        'Eat whatever is quick, but get some protein in: eggs, dahi, chicken, whey, muesli with milk.',
+        'Fish oil, magnesium and creatine each day if you can. That is all.',
+        'Logging is optional. Weigh in if you feel like it.',
+      ],
+    },
+    rules: [
+      'Extreme exam period, 7 to 10 Dec: the app is paused. Nothing is scored and your streak is safe. Everything switches back on on Fri 11 Dec.',
+      ...u8.rules.slice(1),
+    ],
+  };
+})());
+
 // Runs inside migrate on the loaded save, so it works on any copy (phone, cloud) and only once per update.
 function applyCoach(s) {
   if (!s.onboarded) return;
@@ -335,6 +356,7 @@ function applyCoach(s) {
       (s.program?.days || []).forEach(d => d.exercises.forEach(e => { if (e.name === name) { e.lo = lo; e.hi = hi; } }));
     });
     s.coach = { id: u.id, date: u.date, from: u.from, title: u.title, rules: u.rules, lifts: u.lifts, ranges: u.ranges || {}, others: u.others || s.coach?.others || '', sleep: u.sleep || null, until: u.until || null, sleepPlan: u.sleepPlan || null, exams: u.exams || null, pauseUntil: u.pauseUntil || null };
+    if (u.pause) s.pause = { ...u.pause };
     // Dated target changes for later days (e.g. back up after the hardest exams): { date, kcal, protein, carbs, fat, reason }.
     (u.targetLog || []).forEach(t => {
       s.targetLog = (s.targetLog || []).filter(x => x.date !== t.date);

@@ -869,3 +869,9 @@ html[data-motion=gentle] *, html[data-motion=gentle] *::before, html[data-motion
 .flex-card.due .sm:not(.dim) { color: var(--warn); }
 
 .exam-note { margin: 0 0 8px; padding: 8px 12px; border-radius: var(--r-sm); border: 1px solid var(--warn); color: var(--warn); }
+
+.pause-card { border-color: var(--accent); }
+.pause-tag { display: inline-block; margin: 0 0 6px; padding: 2px 10px; border-radius: 999px; background: var(--accent-hi); color: var(--on-accent); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.pause-card h2 { margin: 0 0 6px; }
+.pause-card p { color: var(--dim); }
+.pause-list { margin: 10px 0 0; padding-left: 18px; list-style: disc; display: grid; gap: 6px; font-size: 14px; color: var(--dim); }

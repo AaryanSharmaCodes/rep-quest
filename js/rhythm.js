@@ -56,7 +56,7 @@ function sleepTiming(days) {
 // A coach update can give a goal per date (sleepPlan, stepping earlier before exams); the latest one on or before the day wins.
 function sleepGoal(k = today()) {
   const c = state.coach;
-  if (!c || !coachLive()) return null;
+  if (!c || !coachLive() || appPaused(k)) return null; // no sleep goals while the app is paused
   const keys = Object.keys(c.sleepPlan || {}).filter(d => d <= k).sort();
   return keys.length ? c.sleepPlan[keys[keys.length - 1]] : c.sleep || null;
 }

@@ -215,11 +215,11 @@ function viewToday() {
   ${weekStrip(k)}
   ${checkInCard()}
   <p class="day-quote">${esc(quoteFor(k))}</p>
-  <section class="block first">
+  ${appPaused(k) ? pauseCard() : `<section class="block first">
     <div class="q-head"><h2>Daily Quests</h2><span class="q-count">[${cleared.length} / ${quests.length}]</span></div>
     ${open.length ? `<ul class="quests">${open.map(q => questCard(q, info[q.id], fresh)).join('')}</ul>` : '<p class="all-clear">All quests cleared today.</p>'}
   </section>
-  ${cleared.length ? `<section class="block"><h2>Completed</h2><ul class="quests">${cleared.map(q => questCard(q, info[q.id], fresh)).join('')}</ul></section>` : ''}
+  ${cleared.length ? `<section class="block"><h2>Completed</h2><ul class="quests">${cleared.map(q => questCard(q, info[q.id], fresh)).join('')}</ul></section>` : ''}`}
   ${suppToday()}
   ${waistToday()}
   ${sleepCard(k)}
@@ -294,9 +294,17 @@ function doneCard(list) {
     <p class="dim">${nextWorkoutLine()}</p>
     <button class="link strong" data-a="openSheet" data-type="workout" data-id="${w.id}">See workout</button></section>`;
 }
+// Shown on Today instead of the quests while the app is paused.
+function pauseCard() {
+  const p = state.pause, back = addDays(p.until, 1), left = daysBetween(today(), back);
+  return `<section class="block card pause-card"><p class="pause-tag">Paused</p><h2>${esc(p.name)}</h2>
+    <p>Nothing to tick until ${esc(niceDate(p.until))}. Your streak is safe and nothing is scored. Back on ${esc(niceDate(back))}${left > 0 ? `, in ${left} ${left === 1 ? 'day' : 'days'}` : ''}.</p>
+    <ul class="pause-list">${(p.tips || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul></section>`;
+}
 function flexCard(f) {
   const last = f.last ? (f.gap === 0 ? 'today' : f.gap === 1 ? 'yesterday' : `${f.gap} days ago`) : null;
-  const msg = f.paused ? `Exam crunch: no gym needed until ${niceDate(state.coach.pauseUntil)}. Sleep, protein and your exams come first. A session is welcome if you have time.`
+  const msg = appPaused() ? `${state.pause.name}: Repsolute is paused until ${niceDate(state.pause.until)}. No gym needed. Back on ${niceDate(addDays(state.pause.until, 1))}.`
+    : f.paused ? `Exam crunch: no gym needed until ${niceDate(state.coach.pauseUntil)}. Sleep, protein and your exams come first. A session is welcome if you have time.`
     : !f.last ? 'Train when you can. Never more than 4 days between sessions.'
     : f.gap === 0 ? `Done today. Next by ${niceDate(f.by)}.`
     : f.due ? (today() === f.by ? 'Today is day 4 since your last session. Train today.' : `${f.gap} days since your last session. Train today if you can.`)
