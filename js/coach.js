@@ -335,15 +335,77 @@ COACH_UPDATES.push((() => {
   };
 })());
 
+// 17 Dec: exams over, nothing tracked since 8 Dec. Two easy sessions before a Vaishno Devi trip (19 to 22 Dec,
+// a 13 km climb up and back), then a gentle restart from 23 Dec and the normal week from 28 Dec.
+COACH_UPDATES.push({
+  id: 10, date: '2026-12-17', from: '2026-12-17', until: '2026-12-27', title: 'Restart and Vaishno Devi trip',
+  others: 'Creatine monohydrate 5 g (raised from 3 g on 15 Nov). Nova-Glow replaced liposomal glutathione 600 mg on 18 Nov.',
+  sleep: { bed: 60, wake: 540 }, // asleep by 1:00, up by 9:00
+  nextCheckIn: '2026-12-27',
+  dayPlan: {
+    '2026-12-17': 'Lower body', '2026-12-18': 'Upper body',
+    '2026-12-19': null, '2026-12-20': null, '2026-12-21': null, '2026-12-22': null,
+    '2026-12-23': 'Upper body', '2026-12-24': 'Lower body', '2026-12-25': null, '2026-12-26': 'Push',
+  },
+  pause: {
+    name: 'Vaishno Devi trip', from: '2026-12-19', until: '2026-12-22',
+    tips: [
+      'The trek is your workout: about 26 km up and down. Nothing else to do.',
+      'Coming down is what makes legs sore: short steps, soft knees, use a stick and the railings, don\'t run the stairs.',
+      'Water 3 to 4 L with ORS or nimbu pani, and a snack every hour: banana, chikki, dates, nuts, a protein bar.',
+      'All food there is vegetarian: get protein from paneer, dal, rajma, chole, curd, lassi and milk. Carry 2 to 3 protein bars.',
+      'Eat freely on the trek day (about 2,000 extra kcal burned). Fish oil, magnesium and creatine still each day.',
+    ],
+  },
+  rules: [
+    'Restart before the trip: Thu 17 Lower body (easy), Fri 18 Upper body. 2 or 3 sets, stop every set with 3 reps left, no failure. After 3 weeks off the weights are about 15% lighter; they are filled in.',
+    'Easy legs on Thursday on purpose: a light dose now means far less soreness after the trek. Nothing hard for legs after Thursday.',
+    '19 to 22 Dec: Vaishno Devi trip. The app is paused and nothing is scored. The trek is the workout.',
+    'Back on Wed 23: Upper body, Thu 24 Lower body, Fri 25 rest, Sat 26 Push, then the normal week from Mon 28. The first week back stays 2 reps short of failure.',
+    'Food: 2,825 kcal and 160 g protein (120 g Tuesday). On the trip, don\'t count: eat well, especially on the trek day.',
+    'Sleep: asleep by 1:00, up by 9:00. On trek night, whatever the climb needs.',
+    'Weigh in tomorrow morning and measure your waist. Next check-in: Sun 27 Dec, after the trip.',
+  ],
+  lifts: {
+    // Lower body, Thu 17 (easy)
+    'Leg press': { w: 85, reps: [10, 10], note: 'Easy on purpose: trek in 3 days. 2 sets, 3 reps left.' },
+    'Hack squat or leg press': { w: 85, reps: [10, 10], note: 'Easy on purpose. 2 sets, 3 reps left.' },
+    'Seated leg curl': { w: 35, reps: [12, 12], note: '2 sets, 3 reps left.' },
+    'Leg extension': { w: 40, reps: [12, 12], note: '2 sets, 3 reps left.' },
+    'Bulgarian split squat': { w: null, reps: [8, 8], note: 'Bodyweight only, 1 set per leg is enough today.' },
+    'Standing calf raises': { w: 15, reps: [12, 12], note: 'Light. The climb will hit your calves hard.' },
+    'Cable crunches': { w: null, reps: [12, 12], note: '' },
+    'Machine crunch': { w: 20, reps: [12, 12], note: '' },
+    // Upper body, Fri 18
+    'Machine chest press': { w: 70, reps: [10, 10, 10], note: 'About 15% under your best. Full weight again next week.' },
+    'Lat pulldown': { w: 45, reps: [10, 10, 10], note: '' },
+    'Chest-supported row': { w: 70, reps: [10, 10, 10], note: '' },
+    'Incline dumbbell press': { w: 20, reps: [10, 10], note: '' },
+    'Cable lateral raises': { w: 10, reps: [14, 14, 14], note: '' },
+    'EZ-bar biceps curls': { w: null, reps: [12, 12], note: 'Or cable curls at 35 to 40 kg.' },
+    'Cable biceps curls': { w: 35, reps: [12, 12], note: '' },
+    'Rope triceps pushdown': { w: 40, reps: [12, 12], note: '' },
+    // Push and Pull (later in the restart)
+    'Pec deck': { w: 55, reps: [13, 12], note: 'Shoulders first: light and smooth.' },
+    'Reverse pec deck': { w: 35, reps: [15, 13], note: '' },
+    'Machine shoulder press': { w: 25, reps: [10, 10, 10], note: '' },
+    'Incline machine chest press': { w: 45, reps: [10, 10, 10], note: '' },
+    'Wide or medium-grip lat pulldown': { w: 45, reps: [12, 11, 10], note: '' },
+    'Seated cable row': { w: 45, reps: [10, 10, 10], note: '' },
+  },
+});
+
 // Runs inside migrate on the loaded save, so it works on any copy (phone, cloud) and only once per update.
 function applyCoach(s) {
   if (!s.onboarded) return;
+  // Finish or start any phase first, so day moves below are matched against the plan that is really current.
+  applyPhase(s);
   const done = s.coachDone || [];
   // window.__coachMax lets an older test see only the updates that existed in its week.
   COACH_UPDATES.filter(u => u.id <= (window.__coachMax || Infinity)).forEach(u => {
     if (done.includes(u.id)) {
       // Already applied: the notes and lift calls can still be reworded in a later release, so the saved copy follows them.
-      if (s.coach?.id === u.id) s.coach = { ...s.coach, title: u.title, rules: u.rules, lifts: u.lifts, others: u.others || s.coach.others || '', sleep: u.sleep || null, until: u.until || null, sleepPlan: u.sleepPlan || null, exams: u.exams || null, pauseUntil: u.pauseUntil || null };
+      if (s.coach?.id === u.id) s.coach = { ...s.coach, title: u.title, rules: u.rules, lifts: u.lifts, others: u.others || s.coach.others || '', sleep: u.sleep || null, until: u.until || null, sleepPlan: u.sleepPlan || null, exams: u.exams || null, pauseUntil: u.pauseUntil || null, nextCheckIn: u.nextCheckIn || null };
       return;
     }
     if (u.targets) {
@@ -355,7 +417,7 @@ function applyCoach(s) {
     Object.entries(u.ranges || {}).forEach(([name, [lo, hi]]) => {
       (s.program?.days || []).forEach(d => d.exercises.forEach(e => { if (e.name === name) { e.lo = lo; e.hi = hi; } }));
     });
-    s.coach = { id: u.id, date: u.date, from: u.from, title: u.title, rules: u.rules, lifts: u.lifts, ranges: u.ranges || {}, others: u.others || s.coach?.others || '', sleep: u.sleep || null, until: u.until || null, sleepPlan: u.sleepPlan || null, exams: u.exams || null, pauseUntil: u.pauseUntil || null };
+    s.coach = { id: u.id, date: u.date, from: u.from, title: u.title, rules: u.rules, lifts: u.lifts, ranges: u.ranges || {}, others: u.others || s.coach?.others || '', sleep: u.sleep || null, until: u.until || null, sleepPlan: u.sleepPlan || null, exams: u.exams || null, pauseUntil: u.pauseUntil || null, nextCheckIn: u.nextCheckIn || null };
     if (u.pause) s.pause = { ...u.pause };
     // Dated target changes for later days (e.g. back up after the hardest exams): { date, kcal, protein, carbs, fat, reason }.
     (u.targetLog || []).forEach(t => {

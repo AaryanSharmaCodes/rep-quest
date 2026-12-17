@@ -10,7 +10,10 @@ const nextWeekday = (from, wd) => { let k = from; while (parseKey(k).getDay() !=
 function checkInStatus() {
   const c = state.checkIn, now = today();
   const last = c.done[c.done.length - 1] || null;
-  const due = last ? nextWeekday(addDays(last.date, MIN_GAP_DAYS), c.weekday) : nextWeekday(addDays(c.start || now, 1), c.weekday);
+  let due = last ? nextWeekday(addDays(last.date, MIN_GAP_DAYS), c.weekday) : nextWeekday(addDays(c.start || now, 1), c.weekday);
+  // The coach can push the next check-in back (exams, a trip); the report then covers the whole gap.
+  const later = state.coach?.nextCheckIn;
+  if (later && due < later && (!last || last.date < later)) due = later;
   const number = c.done.length + 1;
   const monthly = number % MONTHLY_EVERY === 0;
   const from = monthly ? addDays(now, -27) : last ? addDays(last.date, 1) : (c.start || addDays(now, -6));
