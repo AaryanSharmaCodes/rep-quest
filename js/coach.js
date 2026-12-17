@@ -395,6 +395,33 @@ COACH_UPDATES.push({
   },
 });
 
+// 17 Dec, later: he'd rather not train or track until he is back from the trip. Pause from today, fresh start on 23 Dec.
+COACH_UPDATES.push((() => {
+  const u10 = COACH_UPDATES.find(u => u.id === 10);
+  return {
+    ...u10, id: 11,
+    dayPlan: { '2026-12-17': null, '2026-12-18': null },
+    pause: {
+      name: 'Break and Vaishno Devi trip', from: '2026-12-17', until: '2026-12-22',
+      tips: [
+        'Optional, 10 minutes, no gym, today or tomorrow: 2 × 15 bodyweight squats and 2 × 20 calf raises. It makes the soreness after the trek much milder.',
+        'Coming down is what makes legs sore: short steps, soft knees, use a stick and the railings, don\'t run the stairs.',
+        'Water 3 to 4 L with ORS or nimbu pani, and a snack every hour: banana, chikki, dates, nuts, a protein bar.',
+        'All food there is vegetarian: get protein from paneer, dal, rajma, chole, curd, lassi and milk. Carry 2 to 3 protein bars.',
+        'Eat freely on the trek day (about 2,000 extra kcal burned). Fish oil, magnesium and creatine still each day.',
+      ],
+    },
+    rules: [
+      'Break until 22 Dec: no gym, no tracking. Everything restarts on Wed 23 Dec.',
+      'Back on Wed 23: Upper body (legs will be sore from the trek), Thu 24 Lower body (easy), Fri 25 rest, Sat 26 Push, then the normal week from Mon 28.',
+      'First week back: weights about 15% lighter (filled in), stop every set with 2 to 3 reps left, no failure.',
+      'From 23 Dec: weigh in every morning, log food, 2,825 kcal and 160 g protein (120 g Tuesday).',
+      'Sleep: asleep by 1:00, up by 9:00.',
+      'Measure your waist on the 23rd. Next check-in: Sun 27 Dec.',
+    ],
+  };
+})());
+
 // Runs inside migrate on the loaded save, so it works on any copy (phone, cloud) and only once per update.
 function applyCoach(s) {
   if (!s.onboarded) return;
