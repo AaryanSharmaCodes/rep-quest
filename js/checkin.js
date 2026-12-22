@@ -168,12 +168,13 @@ function checkInReport(s = checkInStatus()) {
   const lines = [];
   lines.push(`REPSOLUTE ${checkInName(s).toUpperCase()} #${s.number}: ${dayLabel(s.from)} to ${dayLabel(s.to)}`);
   lines.push(`Goal: ${GOALS[state.goal.mode]?.label || state.goal.mode}. Targets: ${fmt(t.kcal)} kcal, ${t.protein} g protein${Object.entries(t.dayProtein || {}).map(([wd, g]) => ` (${g} g on ${DAY_NAMES[wd]}s)`).join('')}, ${t.carbs} g carbs, ${t.fat} g fat.`);
-  const lastSet = state.targetLog[state.targetLog.length - 1];
+  const lastSet = sortedTargetLog().filter(x => x.date <= s.to).pop();
   if (lastSet) lines.push(`Targets last changed ${dayLabel(lastSet.date)}: ${lastSet.reason || 'edited'}.`);
   lines.push(`Me: ${[p.heightCm && `${p.heightCm} cm`, p.age && `${p.age} y`, p.sex].filter(Boolean).join(', ') || 'details not set'}. Plan: ${state.program.name}, ${state.program.flex ? `2 to 3 flexible days a week, at most ${state.program.flexMax || 4} days apart` : `${Object.keys(state.program.schedule).length} days a week`}.`);
 
   const paused = now.days.filter(k => appPaused(k));
   if (paused.length) lines.push(`${state.pause.name}: app paused ${dayLabel(paused[0])} to ${dayLabel(paused[paused.length - 1])}. Those days are not scored (food averages, sleep goals, training gaps).`);
+  lines.push(...bulkReport());
   lines.push('', 'WEIGHT (kg, morning)');
   lines.push(now.weights.length ? now.weights.map(w => `${dayLabel(w.k)} ${w.v}`).join(' | ') : 'No weigh-ins.');
   lines.push(`Average ${r1(now.weight)} from ${now.weights.length} weigh-ins. Previous ${prev.days.length} days: ${r1(prev.weight)} from ${prev.weights.length}.${now.weight != null && prev.weight != null ? ` Change ${signed(round(now.weight - prev.weight, 2), 2)} kg.` : ''}`);
@@ -242,7 +243,7 @@ function checkInPanel() {
   const vegDays = Object.entries(t.dayProtein || {}).map(([wd, g]) => `${g} g on ${DAY_NAMES[wd]}s`).join(', ');
   return `<section class="block coach${s.isDue ? ' hot' : ''}"><h2>Your coach</h2>
     <h3>${s.isDue ? `${checkInName(s)} ${s.late > 0 ? 'overdue' : 'due'}` : `Next: ${checkInName(s).toLowerCase()}`}</h3>
-    <p>Every ${DAY_NAMES[state.checkIn.weekday]}, copy your report and send it to Claude. Your calories, protein and lifts get set from how the week went, and every ${MONTHLY_EVERY}th check-in looks back over the month.</p>
+    <p>Every ${DAY_NAMES[state.checkIn.weekday]}, copy your report and send it to Claude. ${state.bulk ? 'Your calories are recalculated from your real weight and food every time' : 'Your calories, protein and lifts get set from how the week went'}, and every ${MONTHLY_EVERY}th check-in looks back over the month.</p>
     <dl class="kv">
       <div><dt>Check-in</dt><dd>${when}</dd></div>
       <div><dt>Calories</dt><dd>${fmt(t.kcal)} kcal a day</dd></div>

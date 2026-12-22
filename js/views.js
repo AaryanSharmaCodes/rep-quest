@@ -16,6 +16,18 @@ const ICON = {
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
   scan: '<svg viewBox="0 0 24 24"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M7 8v8M11 8v8M14 8v8M17 8v8"/></svg>',
+  flame: '<svg viewBox="0 0 24 24"><path d="M12 3c.6 3.200 5.500 5.300 5.500 10.500a5.500 5.500 0 0 1-11 0c0-2 .9-3.300 2-4.500.3 1.500 1 2.300 2 2.700C10.200 8.500 10.500 5.500 12 3z"/></svg>',
+  scale: '<svg viewBox="0 0 24 24"><rect x="3.500" y="3.500" width="17" height="17" rx="4"/><path d="M7.500 11a5 5 0 0 1 9 0zM12 11l1.600-2.500"/></svg>',
+  moon: '<svg viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg>',
+  cup: '<svg viewBox="0 0 24 24"><path d="M4.500 9h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM16.500 10.500h1.500a2.500 2.500 0 0 1 0 5h-1.500M8 3v2.500M12.500 3v2.500"/></svg>',
+  tape: '<svg viewBox="0 0 24 24"><path d="M3 8h18v8H3zM7 8v3.500M11 8v5M15 8v3.500M19 8v5"/></svg>',
+  pill: '<svg viewBox="0 0 24 24"><path d="M10.200 20.200a4.500 4.500 0 0 1-6.400-6.400l10-10a4.500 4.500 0 0 1 6.400 6.400zM8.800 8.800l6.400 6.400"/></svg>',
+  protein: '<svg viewBox="0 0 24 24"><path d="M14 4.500a5.500 5.500 0 0 1 1 9.600c-2.500 1.700-4.700 1-6.200 2.500l-1.300 1.300a2 2 0 1 1-2.300 2.300 2 2 0 1 1-.4-4l2-1.600c1.400-1.500.6-3.400 1.700-6A5.500 5.500 0 0 1 14 4.500z"/></svg>',
+  carbs: '<svg viewBox="0 0 24 24"><path d="M12 21V8M12 8c-2-1.200-2-3.800 0-5.500 2 1.700 2 4.300 0 5.500zM12 13c-3 0-4.700-1.700-4.700-4.500C10.200 8.500 12 10 12 13zM12 13c3 0 4.700-1.700 4.700-4.500C13.800 8.500 12 10 12 13zM12 18.500c-3 0-4.700-1.700-4.700-4.500 2.900 0 4.700 1.500 4.700 4.500zM12 18.500c3 0 4.700-1.700 4.700-4.500-2.900 0-4.700 1.500-4.700 4.500z"/></svg>',
+  fat: '<svg viewBox="0 0 24 24"><path d="M12 3c3.500 4.500 6 7.300 6 11a6 6 0 0 1-12 0c0-3.700 2.500-6.500 6-11zM9.500 14.500a2.700 2.700 0 0 0 2.500 2.600"/></svg>',
+  sunrise: '<svg viewBox="0 0 24 24"><path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 5v4M5 10l1.800 1.800M19 10l-1.800 1.800"/></svg>',
+  sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/></svg>',
+  bolt: '<svg viewBox="0 0 24 24"><path d="M13 3L5 13.500h6L10 21l8-10.500h-6z"/></svg>',
   up: '<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
   down: '<svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
 };
@@ -126,13 +138,23 @@ function adviceRow(o) {
 }
 
 /* ---------- Today ---------- */
-function questCard(q, info, fresh) {
-  const pct = info.pct == null ? null : clamp(info.pct, 0, 1);
-  return `<li data-flip data-key="quest-${q.id}"><button ${info.open} class="quest${q.done ? ' done' : ''}${fresh.includes(q.id) ? ' fresh' : ''}">
+const QUEST_ICON = { train: 'train', protein: 'protein', calories: 'flame', weigh: 'scale' };
+// Protein and calories sit side by side while both are open, with a ring each. The rest get the full width.
+function questList(list, info, fresh) {
+  const pair = list.filter(q => ['protein', 'calories'].includes(q.id) && !q.done).length === 2;
+  return `<ul class="quests">${list.map(q => questCard(q, info[q.id], fresh, pair)).join('')}</ul>`;
+}
+function questCard(q, info, fresh, pair) {
+  const pct = info.pct == null ? null : clamp(info.pct, 0, 1), half = pair && ['protein', 'calories'].includes(q.id);
+  const photo = q.id === 'train' && !q.done ? info.photo : null;
+  return `<li data-flip data-key="quest-${q.id}" class="${half ? 'half' : ''}"><button ${info.open} class="quest q-${q.id}${half ? ' ring' : ''}${photo ? ' photo' : ''}${q.done ? ' done' : ''}${fresh.includes(q.id) ? ' fresh' : ''}">
+    ${photo ? `<img class="q-photo" src="${photo}" alt="" width="320" height="240">` : ''}
+    ${half ? miniRing(pct, i(QUEST_ICON[q.id])) : `<span class="q-ic">${i(QUEST_ICON[q.id])}</span>`}
     <span class="q-main"><span class="q-name">${info.label}</span><span class="q-sub">${info.sub}</span></span>
-    <span class="q-val">[${info.value}]</span>
-    <span class="q-mark">${q.done ? i('tick') : i('next')}</span>
-    ${pct != null && !q.done ? `<i class="q-fill" data-k="q-${q.id}" data-pct="${pct * 100}" style="width:${pct * 100}%"></i>` : ''}
+    <span class="q-val">${info.value}</span>
+    ${half ? '' : `<span class="q-mark" aria-hidden="true">${q.done ? i('tick') : ''}</span>`}
+    ${q.done ? '' : `<span class="q-xp">+${2 * q.xp} XP</span>`}
+    ${pct != null && !q.done && !half ? `<i class="q-fill" data-k="q-${q.id}" data-pct="${pct * 100}" style="width:${pct * 100}%"></i>` : ''}
   </button></li>`;
 }
 // What each quest says for a day. Today speaks in the present; past days just say what happened.
@@ -157,7 +179,7 @@ function questInfo(k) {
         : plan ? `${plan.exercises.length} exercises, ${sum(plan.exercises.map(e => e.sets))} sets${state.program.flex ? `. ${flexInfo()?.gap ?? 4} days since your last session` : ''}`
         : flex ? `Your call today. ${flex.done} this week${flex.by ? `, next by ${niceDate(flex.by)}` : ''}` : 'Eat normally, recover',
       pct: a && setsAll ? setsDone / setsAll : null,
-      open: trainOpen,
+      open: trainOpen, photo: dayPhoto(plan || flex?.next),
     },
     protein: {
       label: 'Protein', value: `${Math.round(t.p)} / ${tg.protein} g`,
@@ -185,7 +207,7 @@ function weekStrip(sel) {
     const hasLog = !future && (peekDay(day).weight != null || dayTotals(day).items > 0 || workoutsOn(day).length > 0 || day === now);
     const shown = hasLog ? count : 0;
     const name = parseKey(day).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
-    return `<button class="wk${day === now ? ' now' : ''}${day === sel ? ' on' : ''}${shown === QUESTS.length ? ' all' : ''}" data-a="dayOpen" data-k="${day}" aria-label="${name}${future ? '' : `, ${shown} of ${QUESTS.length} quests`}"${day === sel ? ' aria-current="date"' : ''}><i style="--p:${shown / QUESTS.length}"></i><span>${DAY_SHORT[wd][0]}</span><small>${parseKey(day).getDate()}</small></button>`;
+    return `<button class="wk${day === now ? ' now' : ''}${day === sel ? ' on' : ''}${shown === QUESTS.length ? ' all' : ''}" data-a="dayOpen" data-k="${day}" aria-label="${name}${future ? '' : `, ${shown} of ${QUESTS.length} quests`}"${day === sel ? ' aria-current="date"' : ''}><span>${DAY_SHORT[wd]}</span><i class="wk-ring"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.500"/><circle cx="18" cy="18" r="15.500" pathLength="100" class="on" style="stroke-dashoffset:${100 - shown / QUESTS.length * 100}"/></svg><small>${parseKey(day).getDate()}</small></i></button>`;
   }).join('');
   const later = start < weekStart(now);
   return `<nav class="week-nav" aria-label="Choose a day">
@@ -208,22 +230,26 @@ function viewToday() {
   const info = questInfo(k), date = parseKey(k);
   return `
   <header class="top">
-    <div><h1>${date.toLocaleDateString('en-IN', { weekday: 'long' })}</h1><p class="dim">${shortDate(k)}${s.streak > 1 ? `, ${s.streak}-day streak` : ''}</p></div>
-    <button class="level" data-a="go" data-tab="you" aria-label="Level ${s.level}"><b>${s.level}</b><span>Level</span></button>
+    <div><h1>${date.toLocaleDateString('en-IN', { weekday: 'long' })}</h1><p class="dim">${greeting()}</p></div>
+    ${streakPill(s)}${meButton()}
   </header>
-  <div class="xp"><div class="xp-track"><i data-k="xp" data-pct="${s.into / s.need * 100}" style="width:${s.into / s.need * 100}%"></i></div><p>${fmt(s.into)} / ${fmt(s.need)} XP</p></div>
+  ${playerCard(s)}
   ${weekStrip(k)}
   ${checkInCard()}
-  <p class="day-quote">${esc(quoteFor(k))}</p>
   ${appPaused(k) ? pauseCard() : `<section class="block first">
-    <div class="q-head"><h2>Daily Quests</h2><span class="q-count">[${cleared.length} / ${quests.length}]</span></div>
-    ${open.length ? `<ul class="quests">${open.map(q => questCard(q, info[q.id], fresh)).join('')}</ul>` : '<p class="all-clear">All quests cleared today.</p>'}
-  </section>
-  ${cleared.length ? `<section class="block"><h2>Completed</h2><ul class="quests">${cleared.map(q => questCard(q, info[q.id], fresh)).join('')}</ul></section>` : ''}`}
+    <div class="q-head"><h2>Daily Quests</h2><span class="q-count">${cleared.length} of ${quests.length} done</span></div>
+    ${open.length ? questList(open, info, fresh) : '<p class="all-clear">All quests cleared today.</p>'}
+    ${cleared.length ? questList(cleared, info, fresh) : ''}
+  </section>`}
+  <p class="day-quote">${esc(quoteFor(k))}</p>
   ${suppToday()}
   ${waistToday()}
   ${sleepCard(k)}
   ${caffeineCard(k)}`;
+}
+function greeting() {
+  const h = new Date().getHours(), name = (state.profile.name || '').split(' ')[0];
+  return `${h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}${name ? `, ${esc(name)}` : ''}. ${shortDate(today())}`;
 }
 const dayTop = (k, note = '') => `<header class="top"><div><h1>${parseKey(k).toLocaleDateString('en-IN', { weekday: 'long' })}</h1><p class="dim">${shortDate(k)}${note ? `, ${note}` : ''}</p></div><button class="btn line small" data-a="dayOpen" data-k="${today()}">Back to today</button></header>`;
 // A day that has already happened: everything logged on it, and all of it can still be changed.
@@ -243,8 +269,8 @@ function viewPastDay(k) {
   return `${dayTop(k, k === addDays(today(), -1) ? 'yesterday' : '')}
   ${weekStrip(k)}
   <section class="block first">
-    <div class="q-head"><h2>Quests</h2><span class="q-count">[${done} / ${quests.length}]</span></div>
-    <ul class="quests">${quests.map(q => questCard(q, info[q.id], [])).join('')}</ul>
+    <div class="q-head"><h2>Quests</h2><span class="q-count">${done} of ${quests.length} done</span></div>
+    ${questList([...quests.filter(q => !q.done), ...quests.filter(q => q.done)], info, [])}
   </section>
   ${state.supplements.length ? suppCard(k) : ''}
   ${waistDay(k)}
@@ -260,7 +286,7 @@ function viewFutureDay(k) {
   return `${dayTop(k, k === addDays(today(), 1) ? 'tomorrow' : '')}
   ${weekStrip(k)}
   <section class="block first">${plan ? `<div class="session-head"><div><h2>${esc(plan.name)}</h2><p class="dim">${plan.exercises.length} exercises, ${sum(plan.exercises.map(e => e.sets))} sets planned</p></div></div>
-    <ol class="plan-list">${plan.exercises.map(e => `<li><button data-a="openSheet" data-type="lift" data-name="${esc(e.name)}"><span class="pl-name">${esc(e.name)}</span><span class="pl-sub">${e.sets} × ${e.lo} to ${e.hi}${e.unit === 'sec' ? ' s' : ''}</span></button></li>`).join('')}</ol>`
+    <ol class="plan-list">${plan.exercises.map(e => `<li><button data-a="openSheet" data-type="lift" data-name="${esc(e.name)}">${moveThumb(e.name)}<span class="pl-name">${esc(e.name)}</span><span class="pl-sub">${e.sets} × ${e.lo} to ${e.hi}${e.unit === 'sec' ? ' s' : ''}</span></button></li>`).join('')}</ol>`
     : '<div class="session-head"><div><h2>Rest day</h2><p class="dim">Nothing planned. Eat normally, recover.</p></div></div>'}</section>`;
 }
 
@@ -298,7 +324,7 @@ function doneCard(list) {
 function pauseCard() {
   const p = state.pause, back = addDays(p.until, 1), left = daysBetween(today(), back);
   return `<section class="block card pause-card"><p class="pause-tag">Paused</p><h2>${esc(p.name)}</h2>
-    <p>Nothing to tick until ${esc(niceDate(p.until))}. Your streak is safe and nothing is scored. Back on ${esc(niceDate(back))}${left > 0 ? `, in ${left} ${left === 1 ? 'day' : 'days'}` : ''}.</p>
+    <p>Nothing to tick ${left > 1 ? `until ${esc(niceDate(p.until))}` : 'today'}. Your streak is safe and nothing is scored. Back on ${esc(niceDate(back))}${left > 0 ? `, in ${left} ${left === 1 ? 'day' : 'days'}` : ''}.</p>
     <ul class="pause-list">${(p.tips || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul></section>`;
 }
 function flexCard(f) {
@@ -329,14 +355,16 @@ function viewPlan() {
     return `<button class="dpick${wd === sel ? ' on' : ''}${wd === new Date().getDay() ? ' tod' : ''}" data-a="pickDay" data-d="${wd}"><b>${DAY_SHORT[wd]}</b><span>${dd ? esc(/^Full body ([A-Z])$/.test(dd.name) ? `Full ${dd.name.slice(-1)}` : dd.name.split(/[ ,]/)[0]) : 'Rest'}</span></button>`;
   }).join('');
   const body = day ? `
-    <div class="session-head"><div><h2>${esc(day.name)}</h2><p class="dim">${day.exercises.length} exercises, ${sum(day.exercises.map(e => e.sets))} sets, about ${Math.round(sum(day.exercises.map(e => e.sets * (e.rest + 45))) / 60)} min</p></div>
+    <section class="session">${dayPhoto(day) ? `<img class="ses-photo" src="${dayPhoto(day)}" alt="" width="320" height="240">` : ''}
+      <div class="session-head"><div><h2>${esc(day.name)}</h2><p class="dim">${day.exercises.length} exercises, ${sum(day.exercises.map(e => e.sets))} sets, about ${Math.round(sum(day.exercises.map(e => e.sets * (e.rest + 45))) / 60)} min</p></div>
       ${isHome && !doneToday ? '' : `<button class="link strong" data-a="openSheet" data-type="dayEdit" data-id="${day.id}">Edit</button>`}</div>
+      ${doneToday ? '' : `<button class="btn solid" data-a="startDay" data-id="${day.id}">${inDeload() ? 'Start lighter session' : isHome ? 'Start home workout' : 'Start workout'}</button>`}</section>
     <ol class="plan-list">${day.exercises.map(e => {
       const n = targetFor(e), last = exerciseHistory(state.workouts, e.name, 1)[0];
       const lastLine = last ? `Last: ${esc(lastTimeText(last.sets, e.unit))}` : '';
-      return `<li data-flip data-key="plan-${esc(e.id)}"><button data-a="openSheet" data-type="lift" data-name="${esc(e.name)}"><span class="pl-name">${esc(e.name)}</span><span class="pl-sub">${e.sets} × ${e.lo} to ${e.hi}${e.unit === 'sec' ? ' s' : ''}</span>${lastLine ? `<span class="pl-next pl-last">${lastLine}</span>` : ''}<span class="pl-next">${n.w ? `${esc(n.headline)}: ${round(n.w, 2)} kg` : n.kind === 'coach' && n.reps?.length ? `Coach target: ${n.reps.join(', ')} ${e.unit === 'sec' ? 's' : 'reps'}` : esc(n.headline)}</span></button></li>`;
+      return `<li data-flip data-key="plan-${esc(e.id)}"><button data-a="openSheet" data-type="lift" data-name="${esc(e.name)}">${moveThumb(e.name)}<span class="pl-name">${esc(e.name)}</span><span class="pl-sub">${e.sets} × ${e.lo} to ${e.hi}${e.unit === 'sec' ? ' s' : ''}</span>${lastLine ? `<span class="pl-next pl-last">${lastLine}</span>` : ''}<span class="pl-next">${n.w ? `${esc(n.headline)}: ${round(n.w, 2)} kg` : n.kind === 'coach' && n.reps?.length ? `Coach target: ${n.reps.join(', ')} ${e.unit === 'sec' ? 's' : 'reps'}` : esc(n.headline)}</span></button></li>`;
     }).join('')}</ol>
-    ${doneToday ? '' : `<button class="btn solid wide" data-a="startDay" data-id="${day.id}">${inDeload() ? 'Start lighter session' : isHome ? 'Start home workout' : 'Start workout'}</button>${isHome ? '' : homeButton(day.id)}`}
+    ${doneToday || isHome ? '' : homeButton(day.id)}
     ${coachButton()}
   ` : `${coachButton()}<div class="session-head"><div><h2>Rest day</h2><p class="dim">Eat normally, recover.</p></div></div>
        ${doneToday ? '' : '<button class="btn line wide" data-a="openSheet" data-type="schedule">Put a workout on this day</button>'}`;
@@ -344,12 +372,12 @@ function viewPlan() {
   const others = p.days.filter(d => d.id !== dayId);
   const recent = state.workouts.slice(-8).reverse();
   return `
-  <header class="top"><div><h1>Train</h1><button class="crumb" data-a="openSheet" data-type="programs">${esc(p.name)} ${i('next')}</button></div></header>
+  <header class="top"><div><h1>Train</h1><button class="crumb" data-a="openSheet" data-type="programs">${esc(p.name)} ${i('next')}</button></div>${meButton()}</header>
   ${inDeload() ? `<p class="banner">Lighter week until ${shortDate(state.deloadUntil)}: half the sets, 10% less weight. <button class="link strong" data-a="endDeload">End it</button></p>` : ''}
   ${flex ? flexCard(flex) : `<div class="dstrip">${strip}</div>`}
   ${showDone ? `${doneCard(trainedToday)}${coachButton()}` : `${isHome && !doneToday && day ? homeBanner(day.id) : ''}${body}`}
   ${`<section class="block"><h2>${doneToday ? 'Do another workout' : 'Train something else'}</h2>
-    <div class="pills">${(doneToday ? p.days : others).map(d => `<button class="pill" data-a="openSheet" data-type="startChoice" data-id="${d.id}">${esc(d.name)}</button>`).join('')}<button class="pill" data-a="startEmpty">Empty workout</button></div></section>`}
+    <div class="tiles scrollx">${(doneToday ? p.days : others).map(d => `<button class="tile" data-a="openSheet" data-type="startChoice" data-id="${d.id}">${dayPhoto(d) ? `<img src="${dayPhoto(d)}" alt="" width="320" height="240" loading="lazy">` : ''}<b>${esc(d.name)}</b><span>${sum(d.exercises.map(e => e.sets))} sets</span></button>`).join('')}<button class="tile tile-new" data-a="startEmpty">${i('plus')}<b>Empty workout</b><span>Add as you go</span></button></div></section>`}
   <section class="block"><h2>Cardio</h2>
     <button class="row" data-a="openSheet" data-type="log"><span>Incline walk or other cardio</span><span class="dim">${peekDay(today()).cardio ? `${peekDay(today()).cardio} min today` : 'Log minutes'}</span></button></section>
   <section class="block"><h2>History</h2>
@@ -409,7 +437,7 @@ function exerciseBlock(e, ei) {
   const allDone = e.sets.length && e.sets.every(s => s.done);
   const linked = e.superset && ei < state.active.exercises.length - 1;
   return `<article data-flip data-key="ex-${esc(e.id || ei)}" class="ex${allDone ? ' ex-done' : ''}${linked ? ' ex-linked' : ''}" id="ex-${ei}">
-    <div class="ex-head">
+    <div class="ex-head">${moveThumb(e.name)}
       <button class="ex-name" data-a="openSheet" data-type="lift" data-name="${esc(e.name)}">${esc(e.name)}</button>
       <button class="ic-btn" data-a="openSheet" data-type="swap" data-i="${ei}" aria-label="Swap exercise">${i('swap')}</button>
       <button class="ic-btn" data-a="openSheet" data-type="exercise" data-i="${ei}" aria-label="Exercise options">${i('more')}</button>
@@ -425,11 +453,14 @@ function exerciseBlock(e, ei) {
 }
 
 /* ---------- Food ---------- */
+const SLOT_ICON = { breakfast: 'sunrise', lunch: 'sun', preworkout: 'bolt', dinner: 'moon', snack: 'cup' };
+// Meals and Micros share one tab at the bottom, with this switch at the top of both.
+const foodSwitch = on => `<div class="seg food-seg">${[['food', 'Meals'], ['micros', 'Micros']].map(([id, l]) => `<button class="${on === id ? 'on' : ''}" data-a="go" data-tab="${id}">${l}</button>`).join('')}</div>`;
 function viewFood() {
   const k = ui.foodDate, t = dayTotals(k), tg = targetsOn(k);
   const meals = peekDay(k).meals || {};
   const left = tg.kcal - t.kcal;
-  const bar = (label, got, of, color) => { const pct = of > 0 ? clamp(got / of * 100, 0, 100) : 0; return `<div class="mac"><div class="mac-top"><span>${label}</span><span>[${Math.round(got)}<em> / ${of} g</em>]</span></div><div class="mac-track"><i data-k="mac-${label}" data-pct="${pct}" style="width:${pct}%;background:${color}"></i></div></div>`; };
+  const bar = (label, got, of, color) => { const pct = of > 0 ? clamp(got / of * 100, 0, 100) : 0; return `<div class="mac" style="--mac:${color}"><span class="mac-ic">${i(label.toLowerCase())}</span><span class="mac-name">${label}</span><p><b>${Math.round(got)}</b><em> / ${of} g</em></p><div class="mac-track"><i data-k="mac-${label}" data-pct="${pct}" style="width:${pct}%;background:${color}"></i></div></div>`; };
   const yesterday = addDays(k, -1);
   const yMeals = peekDay(yesterday).meals || {};
   return `
@@ -438,11 +469,12 @@ function viewFood() {
     <h1>${niceDate(k)}</h1>
     ${k < today() ? `<button class="ic-btn" data-a="foodDay" data-n="1" aria-label="Next day">${i('next')}</button>` : '<span class="ic-btn"></span>'}
   </div></header>
+  ${foodSwitch('food')}
   ${k < today() ? '<p class="center food-back"><button class="link strong" data-a="foodToday">Back to today</button></p>' : ''}
-  <section class="hero left">
-    <p class="big-num"><b data-count="${Math.abs(Math.round(left))}" data-k="kcal-left">${fmt(Math.abs(left))}</b></p>
-    <p class="dim">${left < 0 ? 'kcal over' : k < today() ? 'kcal under' : 'kcal left'} of ${fmt(tg.kcal)}</p>
-    ${bar('Protein', t.p, tg.protein, 'var(--protein)')}${bar('Carbs', t.c, tg.carbs, 'var(--carbs)')}${bar('Fat', t.f, tg.fat, 'var(--fat)')}
+  <section class="fuel">
+    ${dial({ id: 'kcal', pct: tg.kcal ? t.kcal / tg.kcal : 0, over: left < -150, inner: `<p class="big-num"><b data-count="${Math.abs(Math.round(left))}" data-k="kcal-left">${fmt(Math.abs(left))}</b></p><p class="dim">${left < 0 ? 'kcal over' : k < today() ? 'kcal under' : 'kcal left'}</p>` })}
+    <p class="dim sm center">${fmt(t.kcal)} eaten of ${fmt(tg.kcal)}</p>
+    <div class="macs">${bar('Protein', t.p, tg.protein, 'var(--protein)')}${bar('Carbs', t.c, tg.carbs, 'var(--carbs)')}${bar('Fat', t.f, tg.fat, 'var(--fat)')}</div>
   </section>
   ${SLOTS.map(([slot, name]) => {
     const list = meals[slot] || [];
@@ -450,7 +482,7 @@ function viewFood() {
     const saved = state.savedMeals.filter(m => m.slot === slot).slice(0, 2);
     const y = yMeals[slot] || [];
     return `<section class="meal" data-flip data-key="meal-${slot}" data-slot="${slot}">
-      <div class="meal-head"><h2>${name}</h2><span class="dim">${list.length ? `${fmt(kcal)} kcal, ${Math.round(p)} g protein` : ''}</span></div>
+      <div class="meal-head"><span class="meal-ic">${i(SLOT_ICON[slot] || 'food')}</span><h2>${name}</h2><span class="dim">${list.length ? `${fmt(kcal)} kcal, ${Math.round(p)} g protein` : ''}</span></div>
       ${list.length ? `<ul class="rows">${list.map(e => `<li data-flip data-key="food-${esc(e.id)}"><button class="row" data-a="openSheet" data-type="entry" data-slot="${slot}" data-id="${e.id}"><span>${esc(e.name)}<em>${esc(e.amount || e.label || '')}</em></span><span class="dim">${fmt(e.kcal)}</span></button></li>`).join('')}</ul>` : ''}
       <div class="meal-acts">
         <button class="pill solid" data-a="openSheet" data-type="food" data-slot="${slot}" data-date="${k}">${i('plus')} Add</button>
@@ -523,6 +555,7 @@ function liftRows() {
     return { name, text: setText(top, unit), pct };
   }).filter(Boolean);
 }
+const MUSCLE_GROUPS = [['Chest', ['chest']], ['Shoulders', ['side delts', 'rear delts', 'front delts']], ['Arms', ['biceps', 'triceps']], ['Core', ['abs']], ['Legs', ['quads', 'hamstrings', 'glutes', 'calves']], ['Back', ['lats', 'upper back']]];
 function trainingCard() {
   const wk = weekStart(today()), done = state.workouts.filter(w => w.date >= wk).length;
   const planned = Object.keys(state.program.schedule).length;
@@ -536,6 +569,7 @@ function trainingCard() {
       ${lifts.length > shown.length ? `<button class="link strong" data-a="toggleUi" data-k="showAllLifts">See all ${lifts.length} lifts</button>` : ''}
       <p class="dim sm">The percentage is how much stronger your best set has got over your last 8 sessions.</p>` : '<p class="dim sm card-note">Finish a workout and your lifts appear here.</p>'}
     <h3 class="card-sub">Sets per muscle</h3>
+    ${radar(MUSCLE_GROUPS.map(([label, ms]) => { const v = avg(ms.map(m => vol[m] || 0)); return { label, v: v / goal.lo, note: `${round(v, 1)} sets` }; }))}
     <p class="dim sm">${hit} of ${MUSCLE_ORDER.length} muscles have reached ${goal.lo} sets this week. Aim for ${goal.lo} to ${goal.hi} each.</p>
     ${ui.showMuscles ? `<ul class="volume">${MUSCLE_ORDER.map(m => {
       const v = vol[m] || 0, pctV = clamp(v / goal.hi * 100, 0, 100), lo = goal.lo / goal.hi * 100;
@@ -572,8 +606,9 @@ function viewProgress() {
   const tips = adviceList().filter(x => !['weigh', 'coach', 'review', 'protein'].includes(x.id)).slice(0, 2);
   const needWeight = peekDay(today()).weight == null && series('weight', 0).length > 0;
   return `
-  <header class="top"><div><h1>Progress</h1></div>${needWeight ? '<button class="btn solid small" data-a="openSheet" data-type="weight">Log weight</button>' : ''}</header>
+  <header class="top"><div><h1>Progress</h1></div>${needWeight ? '<button class="btn solid small" data-a="openSheet" data-type="weight">Log weight</button>' : ''}${meButton()}</header>
   ${weightCard()}
+  ${bulkCard()}
   ${checkInPanel()}
   ${tips.length ? `<section class="block"><h2>Recommendations</h2><ul class="advice">${tips.map(adviceRow).join('')}</ul></section>` : ''}
   ${foodCard()}
@@ -616,8 +651,8 @@ function viewYou() {
   const db = ui.foodDb;
   const earned = MILESTONES.filter(m => m[2](s));
   return `
-  <header class="top"><div><h1>${esc(p.name || 'You')}</h1><p class="dim">Level ${s.level}, ${fmt(s.xp)} XP in total</p></div></header>
-  <div class="level-track"><i data-k="level" data-pct="${s.into / s.need * 100}" style="width:${s.into / s.need * 100}%"></i></div>
+  <header class="top"><div><h1>${esc(p.name || 'You')}</h1><p class="dim">${fmt(s.xp)} XP in total</p></div>${streakPill(s)}</header>
+  ${playerCard(s, { key: 'level' })}
   <dl class="tally"><div><dd data-count="${s.workouts}" data-k="t-workouts">${s.workouts}</dd><dt>Workouts</dt></div><div><dd data-count="${s.prs}" data-k="t-prs">${s.prs}</dd><dt>New bests</dt></div><div><dd>${(s.volume / 1000).toFixed(1)}</dd><dt>Tonnes lifted</dt></div><div><dd data-count="${s.clearedDays}" data-k="t-days">${s.clearedDays}</dd><dt>Days cleared</dt></div></dl>
   <section class="block"><h2>Theme</h2><div class="themes">${THEMES.map(t => `<button class="theme-card${state.settings.theme === t.id ? ' on' : ''}" data-a="setTheme" data-v="${t.id}" aria-pressed="${state.settings.theme === t.id}"><span class="tc tc-${t.id}"><i></i><i></i><i></i></span><b>${t.name}</b></button>`).join('')}</div></section>
   <section class="block"><h2>Plan</h2><ul class="rows">
@@ -644,7 +679,7 @@ function viewYou() {
     <p class="dim sm">${db.total ? `${fmt(db.loaded)} of ${fmt(db.total)} foods ready on this phone${db.done ? ', and they work offline.' : db.partial ? '. The rest will download when you have signal.' : '.'}` : 'Loads when you first search.'}</p>
     <ul class="rows"><li><button class="row" data-a="openSheet" data-type="usda"><span>USDA online search key</span><span class="dim">${state.settings.usdaKey ? 'Added' : 'Optional'}</span></button></li></ul></section>
   <section class="block card"><h2>Milestones</h2>
-    <ul class="miles">${MILESTONES.map(m => `<li class="${m[2](s) ? 'got' : ''}"><b>${esc(m[0])}</b><span>${esc(m[1])}</span></li>`).join('')}</ul>
+    <ul class="miles">${MILESTONES.map(m => `<li class="${m[2](s) ? 'got' : ''}"><span class="medal">${i(m[2](s) ? 'tick' : 'flame')}</span><b>${esc(m[0])}</b><span>${esc(m[1])}</span></li>`).join('')}</ul>
     <p class="dim sm">${earned.length} of ${MILESTONES.length} reached.</p></section>
   <section class="block"><ul class="rows"><li><button class="row" data-a="openSheet" data-type="method"><span>The science behind the numbers</span></button></li>
     <li><button class="row" data-a="openSheet" data-type="about"><span>Data sources and credits</span></button></li>
@@ -739,6 +774,7 @@ function viewWelcome() {
   if (me && s.step < 1) { s.step = 1; s.name = s.name || (me.name || '').split(' ')[0]; }
   if (s.step < 1) {
     return `<section class="welcome">
+      <div class="welcome-art">${Mountain.svg(0.55)}</div>
       <h1>Repsolute</h1>
       <p>Clear your quests every day: train, hit protein and calories, weigh in. Your numbers steer the plan.</p>
       ${Cloud.enabled() ? `<button class="btn google" data-a="cloudSignIn">${GOOGLE_G} Continue with Google</button>` : ''}

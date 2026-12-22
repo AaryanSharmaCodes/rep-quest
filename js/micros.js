@@ -217,10 +217,11 @@ function viewMicros() {
     <h1>${week ? 'Last 7 days' : niceDate(k)}</h1>
     ${!week && k < today() ? `<button class="ic-btn" data-a="foodDay" data-n="1" aria-label="Next day">${i('next')}</button>` : '<span class="ic-btn"></span>'}
   </div></header>
+  ${foodSwitch('micros')}
   <div class="seg mi-seg" role="tablist">${[['day', 'Day'], ['week', '7-day average']].map(([v, l]) => `<button class="${ui.microRange === v ? 'on' : ''}" data-a="microRange" data-v="${v}">${l}</button>`).join('')}</div>
   ${week ? '' : suppCard(k)}
-  <section class="hero left">
-    ${week && empty ? '' : `<p class="big-num"><b>${good}</b><span class="dim"> / ${MICRO_KEYS.length}</span></p>`}
+  <section class="hero left mi-hero">
+    ${week && empty ? '' : dial({ id: 'micros', pct: good / MICRO_KEYS.length, size: 150, inner: `<p class="big-num"><b>${good}</b></p><p class="dim sm">of ${MICRO_KEYS.length}</p>` })}
     <p class="dim">${empty ? (week ? 'No days with food logged in the last week yet.' : 'Log food to see your vitamins and minerals. Supplements count already.') : `nutrients on target${week ? `, average of ${days.length} ${days.length === 1 ? 'day' : 'days'}` : ''}`}</p>
     ${!empty ? `<p class="sm dim">${matched}% of calories matched to nutrient data${estTotal >= 0.05 ? `, ${Math.round(estTotal * 100)}% of values estimated from similar foods (~)` : ''}.</p>` : ''}
     ${lows.length && !empty ? `<p class="sm">Low: ${lows.map(x => esc(MICRO_INFO[x].name)).join(', ')}. Tap one for food ideas.</p>` : ''}

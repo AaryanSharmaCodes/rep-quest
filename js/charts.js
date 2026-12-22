@@ -32,7 +32,9 @@ function lineChart({ id, points, height = 190, unit = '', decimals = 1, showRaw 
   const x = date => padL + (daysBetween(first, date) / span) * (W - padL - padR);
   const y = v => padT + (1 - (v - lo) / (hi - lo)) * (H - padT - padB);
   const grid = ticks.map(t => `<line x1="${padL}" x2="${W - padR}" y1="${y(t)}" y2="${y(t)}" class="c-grid"/><text x="${W - padR + 6}" y="${y(t) + 4}" class="c-axis">${t}</text>`).join('');
-  const line = points.length > 1 ? `<path d="${smoothPath(points.map(p => [x(p.date), y(p[lineKey])]))}" class="c-line" pathLength="1"/>` : '';
+  const xy = points.map(p => [x(p.date), y(p[lineKey])]);
+  const area = points.length > 1 ? `<defs><linearGradient id="ar-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="c-a0"/><stop offset="1" class="c-a1"/></linearGradient></defs><path d="${smoothPath(xy)}L${xy[xy.length - 1][0].toFixed(1)} ${H - padB}L${xy[0][0].toFixed(1)} ${H - padB}Z" fill="url(#ar-${id})"/>` : '';
+  const line = points.length > 1 ? `<path d="${smoothPath(xy)}" class="c-line" pathLength="1"/>` : '';
   // Dots shrink as readings pile up. The newest is always the clear one, so you can see where you are now.
   const r = points.length > 60 ? 1.5 : points.length > 21 ? 2.2 : 3;
   const raw = showRaw ? points.slice(0, -1).map(p => `<circle cx="${x(p.date).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="${r}" class="c-dot"/>`).join('') : '';
@@ -41,9 +43,9 @@ function lineChart({ id, points, height = 190, unit = '', decimals = 1, showRaw 
   const mid = addDays(first, Math.round(span / 2));
   const xl = [[first, padL, 'start'], ...(span >= 4 ? [[mid, (padL + W - padR) / 2, 'middle']] : []), [last, W - padR, 'end']]
     .map(([d, px, anchor]) => `<text x="${px}" y="${H - 5}" class="c-axis" text-anchor="${anchor}">${chartDate(d)}</text>`).join('');
-  ui.charts[id] = { points, W, padL, padR, lineKey, unit, decimals, xy: points.map(p => [x(p.date), y(p[lineKey])]), H, padT, padB, first, span };
+  ui.charts[id] = { points, W, padL, padR, lineKey, unit, decimals, xy, H, padT, padB, first, span };
   return `<div class="chart" data-chart="${id}" style="height:${H}px">
-    <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(id)} chart with ${points.length} readings">${grid}${line}${raw}${now}${xl}<g class="c-cursor" hidden><line class="c-cross" y1="${padT}" y2="${H - padB}"/><circle r="5" class="c-dot-on"/></g></svg>
+    <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(id)} chart with ${points.length} readings">${grid}${area}${line}${raw}${now}${xl}<g class="c-cursor" hidden><line class="c-cross" y1="${padT}" y2="${H - padB}"/><circle r="5" class="c-dot-on"/></g></svg>
     <div class="c-tip" hidden></div></div>`;
 }
 function moveCursor(el, clientX) {
@@ -75,21 +77,26 @@ function hideCursor(el) {
 }
 
 // Daily bars with a target line. Today is brighter so it reads as still in progress.
-function barChart({ id, days, get, target, color = 'var(--accent)', height = 120, unit = '' }) {
-  const W = chartWidth(), H = height, padB = 20, padT = 8, padR = 34;
+function barChart({ id, days, get, target, color = 'var(--accent)', height = 156, unit = '' }) {
+  const W = chartWidth(), H = height, padB = 20, padT = 34, padR = 34;
   const vals = days.map(d => get(d) || 0);
   const peak = Math.max(...vals, target || 0, 1) * 1.08;
   const y = v => padT + (1 - v / peak) * (H - padT - padB);
-  const gap = 2, bw = Math.max(2, (W - padR - gap * (days.length - 1)) / days.length);
+  // The newest day with something on it is the lit one, with its number above it.
+  let lit = -1;
+  vals.forEach((v, n) => { if (v) lit = n; });
+  const gap = 5, bw = Math.max(2, (W - padR - gap * (days.length - 1)) / days.length);
   const bars = days.map((d, i) => {
     const v = vals[i], bx = i * (bw + gap);
     if (!v) return `<rect x="${bx}" y="${H - padB - 2}" width="${bw}" height="2" class="c-nil" data-i="${i}"/>`;
-    const top = y(v), h = H - padB - top, r = Math.min(4, bw / 2);
-    return `<path d="M${bx} ${H - padB}V${top + r}Q${bx} ${top} ${bx + r} ${top}H${bx + bw - r}Q${bx + bw} ${top} ${bx + bw} ${top + r}V${H - padB}Z" fill="${color}" opacity="${d === today() ? 1 : 0.72}" class="c-bar" style="--n:${i}"/>`;
+    const top = y(v), h = H - padB - top, r = Math.min(5, bw / 2);
+    return `<path d="M${bx} ${H - padB}V${top + r}Q${bx} ${top} ${bx + r} ${top}H${bx + bw - r}Q${bx + bw} ${top} ${bx + bw} ${top + r}V${H - padB}Z" fill="${color}" class="c-bar${i === lit ? ' lit' : ''}" style="--n:${i}"/>`;
   }).join('');
   const line = target ? `<line x1="0" x2="${W - padR}" y1="${y(target)}" y2="${y(target)}" class="c-target"/><text x="${W - padR + 6}" y="${y(target) + 4}" class="c-axis">${fmt(target)}</text>` : '';
+  const label = lit < 0 ? '' : fmt(vals[lit]), lw = label.length * 7.4 + 16, lx = lit < 0 ? 0 : clamp(lit * (bw + gap) + bw / 2 - lw / 2, 0, W - lw);
+  const bubble = lit < 0 ? '' : `<g class="c-bub"><rect x="${lx.toFixed(1)}" y="${(y(vals[lit]) - 28).toFixed(1)}" width="${lw.toFixed(1)}" height="21" rx="10.500"/><text x="${(lx + lw / 2).toFixed(1)}" y="${(y(vals[lit]) - 13).toFixed(1)}" text-anchor="middle">${label}</text></g>`;
   ui.charts[id] = { bars: true, days, vals, unit, bw, gap, W, padR };
-  return `<div class="chart" data-chart="${id}" style="height:${H}px"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(id)} bars">${bars}${line}
+  return `<div class="chart" data-chart="${id}" style="height:${H}px"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(id)} bars">${line}${bars}${bubble}
     <text x="0" y="${H - 5}" class="c-axis">${shortDate(days[0])}</text><text x="${W - padR}" y="${H - 5}" class="c-axis" text-anchor="end">Today</text></svg><div class="c-tip" hidden></div></div>`;
 }
 function moveBarCursor(el, clientX) {

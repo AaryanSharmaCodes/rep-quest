@@ -422,6 +422,73 @@ COACH_UPDATES.push((() => {
   };
 })());
 
+// 22 Dec: back from the trip. Tracking restarts on 23 Dec and the goal changes from recomp to a LEAN BULK.
+// The calories come from his own logs, not a formula. Solving energy balance over 16 Nov to 5 Dec (17 weigh-ins, food logged
+// daily) gives maintenance of 2,660 ± 180 kcal; the textbook formula says about 2,870. Weighted by certainty: 2,700.
+// Plus 250 a day for +0.25 kg a week = 2,950. RECALCULATE AT EVERY CHECK-IN: see js/bulk.js.
+COACH_UPDATES.push({
+  id: 12, date: '2026-12-22', from: '2026-12-23', until: '2027-01-03', title: 'Lean bulk, week 1',
+  others: 'Creatine monohydrate 5 g (raised from 3 g on 15 Nov). Nova-Glow replaced liposomal glutathione 600 mg on 18 Nov.',
+  goal: { mode: 'gain', lo: 0.25, hi: 0.45 },
+  bulk: { from: '2026-12-23', settle: '2026-12-28', maint: 2700, maintSd: 170, aim: 0.25, lo: 0.2, hi: 0.35 },
+  targetLog: [{ date: '2026-12-23', kcal: 2950, protein: 160, carbs: 398, fat: 80, reason: 'Coach: lean bulk starts, maintenance 2,700 + 250' }],
+  freshStart: '2026-12-22', // weeks off count as the lighter week
+  sleep: { bed: 60, wake: 540 },
+  nextCheckIn: '2026-12-27',
+  dayPlan: { '2026-12-23': 'Upper body', '2026-12-24': null, '2026-12-25': 'Lower body', '2026-12-26': 'Pull', '2026-12-27': null },
+  pause: {
+    name: 'Welcome back', from: '2026-12-17', until: '2026-12-22',
+    tips: [
+      'Tonight: a proper dinner with protein, plenty of water, asleep by 1:00.',
+      'Tomorrow morning: weigh in after the toilet, before eating, then measure your waist. This is the starting line for the bulk.',
+      'Tomorrow is Upper body, so your legs get two more days to recover from the trek.',
+    ],
+  },
+  rules: [
+    'Lean bulk from Wed 23 Dec: 2,950 kcal a day. Your own logs say you burn about 2,700, plus 250 to grow. Goal: +0.25 kg a week, on pace between 0.2 and 0.35.',
+    'Calories get recalculated from your real weight and food at every Sunday check-in. That only works if you weigh in every morning and log every meal.',
+    'Protein 160 g (120 g Tuesday), carbs 398 g, fat 80 g. The extra food is carbs: one more roti, a katori of rice or a banana with milk. Not more fried food.',
+    'This week: Wed 23 Upper body, Thu 24 rest (easy walk), Fri 25 Lower body, Sat 26 Pull, Sun 27 rest and check-in. Normal 5-day week from Mon 28.',
+    'First session back on each lift is about 15% lighter (filled in). Stop with 2 to 3 reps left, no failure this week.',
+    'From Mon 28: if the light weight left 3 or more reps, go straight back to your November weight. After that, a rep or a small plate every week. A bulk without heavier lifts is just fat.',
+    'Expect the scale to jump 0.5 to 1 kg in the first week. That is food and water, so it is left out of the maths until 28 Dec.',
+    'Waist once a week. If it climbs more than 1 cm in 2 weeks, calories come down.',
+    'Sleep: asleep by 1:00, up by 9:00.',
+  ],
+  lifts: {
+    // Upper body, Wed 23
+    'Machine chest press': { w: 70, reps: [10, 10, 10], note: 'November was 80 × 9 to 11. Back there on Monday if this is easy.' },
+    'Lat pulldown': { w: 45, reps: [10, 10, 10], note: '' },
+    'Chest-supported row': { w: 70, reps: [10, 10, 10], note: '' },
+    'Incline dumbbell press': { w: 20, reps: [10, 10], note: '' },
+    'Cable lateral raises': { w: 10, reps: [14, 14, 14], note: '' },
+    'EZ-bar biceps curls': { w: null, reps: [12, 12], note: 'Or cable curls at 35 kg.' },
+    'Cable biceps curls': { w: 35, reps: [12, 12], note: '' },
+    'Rope triceps pushdown': { w: 40, reps: [12, 12], note: '' },
+    // Lower body, Fri 25
+    'Leg press': { w: 85, reps: [10, 10, 10], note: 'First leg day since November. Stop with 3 reps left.' },
+    'Hack squat or leg press': { w: 85, reps: [10, 10, 10], note: 'Stop with 3 reps left.' },
+    'Seated leg curl': { w: 35, reps: [12, 12, 12], note: '' },
+    'Leg extension': { w: 40, reps: [12, 12, 12], note: '' },
+    'Bulgarian split squat': { w: null, reps: [8, 8], note: 'Bodyweight only. Skip it if your knees still feel the descent.' },
+    'Standing calf raises': { w: 15, reps: [12, 12, 12], note: 'Light. Leave it out if your calves are still sore.' },
+    'Cable crunches': { w: null, reps: [12, 12, 12], note: '' },
+    'Machine crunch': { w: 20, reps: [12, 12, 12], note: '' },
+    // Pull, Sat 26
+    'Wide or medium-grip lat pulldown': { w: 45, reps: [12, 11, 10], note: '' },
+    'Chest-supported machine row': { w: 70, reps: [10, 10, 10], note: 'November was 80.' },
+    'Single-arm cable row': { w: 20, reps: [12, 12], note: '' },
+    'Reverse pec deck': { w: 35, reps: [15, 14, 13], note: 'Smooth and light. Stop if the shoulder pain comes back.' },
+    'Preacher curls': { w: 20, reps: [12, 11, 10], note: '' },
+    'Hammer curls': { w: 15, reps: [12, 12], note: '' },
+    // Push, Thu 31 (first time back)
+    'Incline machine chest press': { w: 45, reps: [10, 10, 10], note: '' },
+    'Pec deck': { w: 55, reps: [13, 12], note: 'Shoulders first: light and smooth.' },
+    'Machine shoulder press': { w: 25, reps: [10, 10, 10], note: '' },
+    'Seated cable row': { w: 45, reps: [10, 10, 10], note: '' },
+  },
+});
+
 // Runs inside migrate on the loaded save, so it works on any copy (phone, cloud) and only once per update.
 function applyCoach(s) {
   if (!s.onboarded) return;
@@ -437,7 +504,8 @@ function applyCoach(s) {
     }
     if (u.targets) {
       s.targets = { ...s.targets, ...u.targets };
-      const k = today();
+      // An old update landing late (new phone, old backup) keeps its own date, so it can't override newer targets.
+      const k = u.date && daysBetween(u.date, today()) > 3 ? u.date : today();
       s.targetLog = (s.targetLog || []).filter(x => x.date !== k);
       s.targetLog.push({ date: k, kcal: s.targets.kcal, protein: s.targets.protein, carbs: s.targets.carbs, fat: s.targets.fat, reason: u.reason });
     }
@@ -446,6 +514,9 @@ function applyCoach(s) {
     });
     s.coach = { id: u.id, date: u.date, from: u.from, title: u.title, rules: u.rules, lifts: u.lifts, ranges: u.ranges || {}, others: u.others || s.coach?.others || '', sleep: u.sleep || null, until: u.until || null, sleepPlan: u.sleepPlan || null, exams: u.exams || null, pauseUntil: u.pauseUntil || null, nextCheckIn: u.nextCheckIn || null };
     if (u.pause) s.pause = { ...u.pause };
+    if (u.goal) s.goal = { ...u.goal };
+    if (u.bulk) s.bulk = { ...u.bulk };
+    if (u.freshStart) s.lastDeloadDate = u.freshStart;
     // Dated target changes for later days (e.g. back up after the hardest exams): { date, kcal, protein, carbs, fat, reason }.
     (u.targetLog || []).forEach(t => {
       s.targetLog = (s.targetLog || []).filter(x => x.date !== t.date);
@@ -488,6 +559,17 @@ function applyCoach(s) {
 
 // Starts and ends a phase on its dates, every time the app opens: swaps the plan in, then puts the old one back.
 function applyPhase(s) {
+  stepPhase(s);
+  syncTargets(s);
+}
+// Today's targets follow the dated history, so a change set for a later day needs no tap.
+function syncTargets(s) {
+  const now = today();
+  let cur = null;
+  (s.targetLog || []).forEach(x => { if (x.date <= now && (!cur || x.date >= cur.date)) cur = x; });
+  if (cur && cur.kcal) s.targets = { ...s.targets, kcal: cur.kcal, protein: cur.protein ?? s.targets.protein, carbs: cur.carbs ?? s.targets.carbs, fat: cur.fat ?? s.targets.fat };
+}
+function stepPhase(s) {
   const p = s.phase;
   if (!p || p.ended) return;
   const now = today();
@@ -504,10 +586,6 @@ function applyPhase(s) {
     p.ended = true;
     s.editedAt = Date.now();
   }
-  // Today's targets follow the dated history, so the switch on the first and last day needs no tap.
-  let cur = null;
-  (s.targetLog || []).forEach(x => { if (x.date <= now && (!cur || x.date >= cur.date)) cur = x; });
-  if (cur) s.targets = { ...s.targets, kcal: cur.kcal, protein: cur.protein, carbs: cur.carbs, fat: cur.fat };
 }
 
 // Flexible plans: the next session is the one after the last of these days he did, before date k.

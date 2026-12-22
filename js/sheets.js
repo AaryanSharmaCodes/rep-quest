@@ -207,6 +207,7 @@ const SHEETS = {
     const weighted = hist.some(h => h.sets.some(x => x.w > 0));
     const chartUnit = weighted ? 'kg' : lib?.unit === 'sec' ? 's' : 'reps';
     return `${sheetHead(name, MUSCLE_NAMES[lib?.p] || '')}
+      ${moveDemo(name)}
       ${lib?.cue ? `<p>${esc(lib.cue)}</p>` : ''}
       <div id="howto" data-name="${esc(name)}"></div>
       ${best ? `<p class="dim">Best set: ${esc(setText(best, lib?.unit))}</p>` : ''}
@@ -354,10 +355,10 @@ const SHEETS = {
         <li><b>Indian Food Composition Tables 2017</b><p class="sm dim">Longvah T, Ananthan R, Bhaskarachary K, Venkaiah K. National Institute of Nutrition (ICMR), Hyderabad, 2017. 528 raw Indian foods with lab-measured vitamins and minerals, read from the ifct2017 package by Subhajit Sahu.</p></li>
         <li><b>Open Food Facts</b><p class="sm dim">Packaged foods from the Open Food Facts contributors, under the Open Database License. The extract in this app is shared under the same licence. Labels are crowd-sourced, so check odd values.</p></li>
         <li><b>Typical estimates</b><p class="sm dim">About 240 everyday dishes written by hand. Oil and portion size can change them a lot.</p></li>
-        <li><b>free-exercise-db</b><p class="sm dim">Exercise instructions and images, released into the public domain under the Unlicense.</p></li>
+        <li><b>free-exercise-db</b><p class="sm dim">Exercise instructions and photos, released into the public domain under the Unlicense.</p></li>
         <li><b>html5-qrcode</b><p class="sm dim">Barcode reading, Apache 2.0.</p></li>
         <li><b>canvas-confetti, Motion and morphdom</b><p class="sm dim">Celebrations, spring physics and smooth screen updates. ISC and MIT licences.</p></li>
-        <li><b>Cinzel, Cinzel Decorative, Silkscreen and Instrument Sans</b><p class="sm dim">Typefaces under the SIL Open Font License.</p></li>
+        <li><b>Archivo, Space Grotesk, Cinzel, Cinzel Decorative, Silkscreen and Instrument Sans</b><p class="sm dim">Typefaces under the SIL Open Font License.</p></li>
       </ul>
       <p class="sm dim">This app gives general fitness guidance, not medical advice. If neck or shoulder symptoms return, stop that exercise and get it checked.</p>`;
   },

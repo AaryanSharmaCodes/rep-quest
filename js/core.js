@@ -61,8 +61,12 @@ function scheduleSave() { if (state) state.editedAt = Date.now(); clearTimeout(s
 function flushSave() { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; writeSave(); } }
 
 /* ---------- State ---------- */
-const APP_VERSION = 41; // matches CACHE in sw.js
+const APP_VERSION = 42; // matches CACHE in sw.js
 const THEMES = [
+  { id: 'summit', name: 'Summit', bar: '#050309', fx: ['#8f6bff', '#c9b6ff', '#ffffff', '#5a35e0'], shapes: ['circle', 'star'], burst: 1 },
+  { id: 'ember', name: 'Ember', bar: '#141518', fx: ['#ff8a2a', '#ffc48a', '#ffffff', '#9fb8dc'], shapes: ['square', 'circle'], burst: 1.1 },
+  { id: 'volt', name: 'Volt', bar: '#060a05', fx: ['#b9f227', '#52e08c', '#ffffff', '#e8ff9a'], shapes: ['circle'], burst: 1.1 },
+  { id: 'tide', name: 'Tide', bar: '#070b0c', fx: ['#7ff3ea', '#ffffff', '#2fb8b0'], shapes: ['circle'], burst: 1 },
   { id: 'game', name: 'Quest', bar: '#170e33', fx: ['#b78eff', '#dfceff', '#ffffff', '#7f5cff'], shapes: ['star', 'circle'], burst: 1 },
   { id: 'light', name: 'Minimal', bar: '#f7f7f4', fx: ['#17171a', '#8a8a8e', '#c9c9c5'], shapes: ['circle'], burst: 0.6 },
   { id: 'dark', name: 'Dark', bar: '#0f0f11', fx: ['#ffffff', '#a1a1aa', '#52525b'], shapes: ['circle'], burst: 0.6 },
@@ -110,7 +114,7 @@ function defaultState() {
     homeChoice: {},
     deloadUntil: null,
     dismissed: {},
-    settings: { usdaKey: '', sound: true, showWaist: false, waistUnit: 'cm', theme: 'game', animations: true, motion: 'auto', place: 'gym', placeOn: null, homeGear: {} },
+    settings: { usdaKey: '', sound: true, showWaist: false, waistUnit: 'cm', theme: 'summit', animations: true, motion: 'auto', place: 'gym', placeOn: null, homeGear: {} },
   };
 }
 
@@ -173,6 +177,8 @@ function migrate(saved) {
     delete s.settings.showRir;
     // He asked for every animation (15 Nov 2026): Full plays them even with the iPhone's Reduce Motion on.
     if (saved.settings?.motion == null && s.onboarded) s.settings.motion = saved.settings?.animations === false ? 'off' : 'full';
+    // Version 42 redrew the app. The old default look moves to the new one once; any other pick stays.
+    if (!s.look42) { s.look42 = true; if (s.settings.theme === 'game') s.settings.theme = 'summit'; }
     applyCoach(s);
     return s;
   }
@@ -266,7 +272,8 @@ function targetsOn(k) {
   state.targetLog.forEach(x => { if (x.date <= k && (!found || x.date >= found.date)) found = x; });
   const base = found ? { ...state.targets, ...found } : state.targets;
   const dayP = state.targets.dayProtein?.[parseKey(k).getDay()];
-  return dayP != null ? { ...base, protein: dayP } : base;
+  // Less protein that day means more carbs, so the macros still add up to the day's calories.
+  return dayP != null ? { ...base, protein: dayP, carbs: base.carbs + (base.protein - dayP) } : base;
 }
 const isVegDay = k => state.targets.dayProtein?.[parseKey(k).getDay()] != null;
 function latestMetric(field, upTo = today()) {

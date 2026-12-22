@@ -68,13 +68,18 @@ function render() {
 }
 // The bar stays in the page between renders, so its marker can slide from tab to tab.
 const TAB_LIST = [['today', 'Today'], ['train', 'Train'], ['food', 'Food'], ['micros', 'Micros'], ['progress', 'Progress'], ['you', 'You']];
+// What the bar shows. The gap in the middle is the + button.
+const NAV = [['today', 'Today'], ['train', 'Train'], null, ['food', 'Food'], ['progress', 'Progress']];
 function renderTabs(onWelcome) {
   const el = document.getElementById('tabs');
   if (onWelcome) { el.innerHTML = ''; return; }
-  if (!el.firstChild) el.innerHTML = `<i class="tab-ind"></i>${TAB_LIST.map(([id, l]) => `<button data-a="go" data-tab="${id}">${i(id)}<span>${l}</span></button>`).join('')}`;
-  el.querySelector('.tab-ind').style.setProperty('--n', TAB_LIST.findIndex(t => t[0] === ui.tab));
-  el.querySelectorAll('button').forEach(b => {
-    const on = b.dataset.tab === ui.tab;
+  const slot = NAV.findIndex(t => t && t[0] === (ui.tab === 'micros' ? 'food' : ui.tab));
+  if (!el.firstChild) el.innerHTML = `<i class="tab-ind"></i>${NAV.map(t => (t ? `<button data-a="go" data-tab="${t[0]}">${i(t[0])}<span>${t[1]}</span></button>` : `<button class="fab" data-a="openSheet" data-type="quick" aria-label="Log something">${i('plus')}</button>`)).join('')}`;
+  const ind = el.querySelector('.tab-ind');
+  ind.classList.toggle('off', slot < 0); // You opens from your picture, so no tab is lit
+  if (slot >= 0) ind.style.setProperty('--n', slot);
+  el.querySelectorAll('button[data-tab]').forEach(b => {
+    const on = slot >= 0 && b.dataset.tab === NAV[slot][0];
     b.classList.toggle('on', on);
     b.classList.toggle('live', b.dataset.tab === 'train' && !!state.active);
     b.classList.toggle('alert', b.dataset.tab === 'progress' && !!ui.coachAlert);
@@ -321,7 +326,7 @@ function tickRest() {
   const time = `${Math.floor(shown / 60)}:${pad(shown % 60)}`;
   if (el.hidden || !el.firstChild) {
     el.hidden = false;
-    el.innerHTML = `<i class="rest-fill"></i><button class="rest-b" data-a="restAdd" data-by="-15" aria-label="15 seconds less">−15</button><b class="rest-t"></b><button class="rest-b" data-a="restAdd" data-by="15" aria-label="15 seconds more">+15</button><button class="rest-b" data-a="restSkip">Skip</button>`;
+    el.innerHTML = `<i class="rest-fill"></i><button class="rest-b" data-a="restAdd" data-by="-15" aria-label="15 seconds less">−15</button><b class="rest-t"></b><button class="rest-b" data-a="restAdd" data-by="15" aria-label="15 seconds more">+15</button><button class="rest-b rest-skip" data-a="restSkip">Skip</button>`;
   }
   el.querySelector('.rest-t').textContent = left <= 0 ? 'Go' : time;
   el.querySelector('.rest-fill').style.width = `${pct}%`;
@@ -677,6 +682,8 @@ const A = {
     }
     commit();
   },
+  quickTrain() { closeAll(); if (ui.tab !== 'train') A.go({ tab: 'train' }); },
+  quickSupps() { A.allSupps({ k: today() }); },
   allSupps(d) {
     const k = d.k || today(), day = getDay(k);
     day.supps = [...new Set([...(day.supps || []), ...suppsOn(k).map(s => s.id)])];

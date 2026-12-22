@@ -36,7 +36,7 @@ const MAX_STEP = 200, MIN_STEP = 75; // the plan's rule: adjust by 150 to 200 kc
 const GOALS = {
   cut: { label: 'Lose weight', aim: 'to lose weight', plain: 'Eat less than you burn, so your body uses stored fat. Also called a cut.', lo: -1, hi: -0.5, says: 'Lose fat while keeping muscle.', refs: ['helms14', 'murphy22'] },
   bulk: { label: 'Bulk', aim: 'for a bulk', plain: 'Eat well above what you burn to build muscle faster. You will gain some fat too.', lo: 0.5, hi: 1, says: 'Gain faster to build muscle, accepting more fat. No study pins an exact rate, so this band is a working choice you can edit.', refs: [] },
-  gain: { label: 'Lean gain', aim: 'for a lean gain', plain: 'Eat slightly more than you burn. Muscle comes slower than a bulk, with less fat.', lo: 0.25, hi: 0.5, says: 'Gain slowly to keep fat low.', refs: ['iraki19'] },
+  gain: { label: 'Lean bulk', aim: 'for a lean bulk', plain: 'Eat slightly more than you burn. Muscle comes slower than a bulk, with less fat.', lo: 0.25, hi: 0.5, says: 'Gain slowly to keep fat low.', refs: ['iraki19'] },
   recomp: { label: 'Recomp', aim: 'for a recomp', plain: 'Short for body recomposition. Eat about what you burn to build muscle and lose fat at the same time.', lo: -0.25, hi: 0.1, says: 'Build muscle while your weight stays about the same or falls slowly. No study pins an exact rate, so this band is a working choice you can edit.', refs: [] },
   custom: { label: 'Custom', lo: -0.1, hi: 0.1, says: 'Pick your own weekly range.', refs: [] },
 };
