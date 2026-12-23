@@ -61,7 +61,7 @@ function scheduleSave() { if (state) state.editedAt = Date.now(); clearTimeout(s
 function flushSave() { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; writeSave(); } }
 
 /* ---------- State ---------- */
-const APP_VERSION = 42; // matches CACHE in sw.js
+const APP_VERSION = 43; // matches CACHE in sw.js
 const THEMES = [
   { id: 'summit', name: 'Summit', bar: '#050309', fx: ['#8f6bff', '#c9b6ff', '#ffffff', '#5a35e0'], shapes: ['circle', 'star'], burst: 1 },
   { id: 'ember', name: 'Ember', bar: '#141518', fx: ['#ff8a2a', '#ffc48a', '#ffffff', '#9fb8dc'], shapes: ['square', 'circle'], burst: 1.1 },

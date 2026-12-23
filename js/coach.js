@@ -489,6 +489,14 @@ COACH_UPDATES.push({
   },
 });
 
+// 23 Dec: no gym today (work), so this week is two sessions, Fri and Sat. Only the days move; the bulk and its calories stay.
+COACH_UPDATES.push((u12 => ({
+  ...u12, id: 13, date: '2026-12-23', goal: undefined, bulk: undefined, targetLog: undefined, freshStart: undefined, pause: undefined,
+  dayPlan: { '2026-12-23': null, '2026-12-24': null, '2026-12-25': 'Upper body', '2026-12-26': 'Lower body', '2026-12-27': null },
+  rules: u12.rules.map(r => (r.startsWith('This week:')
+    ? 'This week: two sessions. Wed 23 and Thu 24 rest, Fri 25 Upper body, Sat 26 Lower body, Sun 27 rest and check-in. Normal 5-day week from Mon 28.' : r)),
+}))(COACH_UPDATES.find(u => u.id === 12)));
+
 // Runs inside migrate on the loaded save, so it works on any copy (phone, cloud) and only once per update.
 function applyCoach(s) {
   if (!s.onboarded) return;
