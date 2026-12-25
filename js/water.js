@@ -44,7 +44,10 @@ function waterLine(k) {
   if (p.behind >= 500) return [`About ${round(p.behind / 1000, 1)} L behind. Sip half a bottle over the next 30 minutes, don't chug it.`, 'late'];
   return [`Finish bottle ${p.n} by ${clock12(p.by)}.`, ''];
 }
+// The way back from an accidental tap: takes off the newest entry, right on the card.
+const lastWater = k => waterLogOn(k).at(-1);
 function waterCard(k) {
+  const last = lastWater(k);
   const p = waterPace(k), [line, tone] = waterLine(k), count = Math.max(1, Math.ceil(p.goal / BOTTLE_ML));
   const bottles = Array.from({ length: count }, (_, n) => {
     const full = clamp((p.had - n * BOTTLE_ML) / BOTTLE_ML, 0, 1) * 100;
@@ -53,7 +56,8 @@ function waterCard(k) {
   return `<section class="block card water-card"><div class="q-head"><h2>Water</h2><button class="link strong" data-a="openSheet" data-type="water" data-k="${k}">${litres(p.had)} of ${litres(p.goal)}</button></div>
     <div class="wb-row" role="img" aria-label="${litres(p.had)} of ${litres(p.goal)} drunk">${bottles}</div>
     <p class="sm wb-line ${tone}">${line}</p>
-    <div class="wb-add"><button class="btn line" data-a="addWater" data-k="${k}" data-ml="${BOTTLE_ML / 2}">+ Half bottle</button><button class="btn solid" data-a="addWater" data-k="${k}" data-ml="${BOTTLE_ML}">+ Full bottle</button></div></section>`;
+    <div class="wb-add"><button class="btn line" data-a="addWater" data-k="${k}" data-ml="${BOTTLE_ML / 2}">+ Half bottle</button><button class="btn solid" data-a="addWater" data-k="${k}" data-ml="${BOTTLE_ML}">+ Full bottle</button></div>
+    ${last ? `<button class="link danger wb-undo" data-a="dropWater" data-k="${k}" data-id="${last.id}">Remove last ${litres(last.ml)}</button>` : ''}</section>`;
 }
 function waterSheet(s) {
   const k = s.k || today(), log = waterLogOn(k);
@@ -128,10 +132,12 @@ const WATER_ACTIONS = {
     commit();
   },
   dropWater(d) {
-    const day = getDay(d.k);
+    const day = getDay(d.k), gone = waterLogOn(d.k).find(x => x.id === d.id);
+    if (!gone) return;
     day.waterLog = waterLogOn(d.k).filter(x => x.id !== d.id);
     if (day.waterLog.length) day.water = round(waterMl(d.k) / 1000, 2); else { delete day.waterLog; delete day.water; }
     haptic();
+    toast(`Removed ${litres(gone.ml)}`);
     commit();
   },
   startReady(d) { ui.sheet = null; ui.sheetStack = []; startWorkout(findDay(d.id), today(), true); },
