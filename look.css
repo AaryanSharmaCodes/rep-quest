@@ -557,3 +557,6 @@ html[data-theme=ember] .q-big { font-size: 22px; }
 .fc-steps li { padding-top: 2px; }
 .fc-link { display: flex; width: max-content; margin-top: 10px; text-decoration: none; }
 .opt.on span { color: var(--ink); }
+.fc-busy { display: flex; align-items: center; gap: 12px; }
+.fc-note:empty { display: none; }
+.fc-more { display: block; margin-top: 6px; color: var(--dim); font-size: 12px; }

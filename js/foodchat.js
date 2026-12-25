@@ -12,7 +12,13 @@
 const Gemini = (() => {
   const KEY = 'rq-gemini', REST = 'rq-gemini-rest', API = 'https://generativelanguage.googleapis.com/v1beta';
   // All free of charge on Google's price list (Dec 2026). Each has its own daily allowance, so when one runs out the next takes over.
-  const MODELS = ['gemini-4-hydrogen', 'gemini-helium', 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+  // Fastest first: the two Lite models are built for speed and have the biggest free allowance. The newest models often hang on free keys.
+  const QUEUE = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-helium', 'gemini-4-hydrogen'];
+  const thinking = m => (/lite|helium/.test(m) ? 'minimal' : 'low'); // the least each one allows
+  // If there is no answer after a moment, another model starts alongside and the first good answer wins. Nothing runs past giveUp.
+  const WAIT = { text: 1500, photo: 3000, giveUp: 25000 };
+  const slowUntil = {}; // models that just hung or failed go to the back of the queue for ten minutes
+  let stopNow = null;
   const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
   const put = (k, x) => { try { if (x) localStorage.setItem(k, x); else localStorage.removeItem(k); } catch (e) { /* asks again next time */ } };
   const fail = code => Object.assign(new Error(code), { code });
@@ -23,8 +29,8 @@ const Gemini = (() => {
     const [h, m] = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).format(new Date()).split(':').map(Number);
     return Date.now() + (24 * 60 - h * 60 - m) * 60000;
   };
-  async function call(path, body, ms) {
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+  async function call(path, body, ms, ctl = new AbortController()) {
+    const t = setTimeout(() => ctl.abort(), ms);
     try {
       const res = await fetch(`${API}/${path}`, { method: body ? 'POST' : 'GET', signal: ctl.signal, headers: { 'x-goog-api-key': get(KEY), ...(body ? { 'content-type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
       return { status: res.status, data: await res.json().catch(() => null) };
@@ -48,34 +54,78 @@ const Gemini = (() => {
         throw fail(badKey(r) ? 'key' : 'down');
       } catch (e) { put(KEY, old); throw e; }
     },
-    async ask(system, parts, schema) {
-      const now = Date.now(), r0 = resting();
-      const models = MODELS.filter(m => !(r0[m] > now));
-      if (!models.length) throw fail('limit');
-      let last = 'limit';
-      for (const model of models) {
+    stop() { stopNow?.(); },
+    // Opens the connection while the person is still typing, so sending doesn't wait for it.
+    warm() {
+      if (document.getElementById('gemini-warm')) return;
+      const l = Object.assign(document.createElement('link'), { id: 'gemini-warm', rel: 'preconnect', href: new URL(API).origin, crossOrigin: 'anonymous' });
+      document.head.append(l);
+    },
+    // onWait runs when a slow model makes the app try another one.
+    ask(system, parts, schema, onWait = () => {}) {
+      const now = Date.now(), resting0 = resting(), photo = parts.some(p => p.inlineData), began = now;
+      const queue = QUEUE.filter(m => !(resting0[m] > now)).sort((a, b) => (slowUntil[a] > now) - (slowUntil[b] > now));
+      if (!queue.length) return Promise.reject(fail('limit'));
+      const left = () => WAIT.giveUp - (Date.now() - began);
+      // One model's try: its answer, or an error whose code says what went wrong.
+      const one = async (model, ctl) => {
         for (const plain of [false, true]) {
-          const generationConfig = plain ? {} : { responseMimeType: 'application/json', responseJsonSchema: schema, thinkingConfig: { thinkingLevel: 'low' } };
-          const r = await call(`models/${model}:generateContent`, { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts }], generationConfig }, 45000);
+          const generationConfig = plain ? {} : { responseMimeType: 'application/json', responseJsonSchema: schema, thinkingConfig: { thinkingLevel: thinking(model) } };
+          const r = await call(`models/${model}:generateContent`, { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts }], generationConfig }, Math.max(1, left()), ctl);
           if (r.status === 200) {
-            const text = (r.data?.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
-            const out = parse(text);
-            if (out) return out;
-            last = 'unread';
             if (r.data?.promptFeedback?.blockReason) throw fail('blocked');
-            break;
+            const out = parse((r.data?.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join(''));
+            if (out) return out;
+            throw fail('unread');
           }
           if (badKey(r)) throw fail('key');
-          if (r.status === 400 && !plain) { last = 'down'; continue; } // this model dislikes a setting: ask again without them
+          if (r.status === 400 && !plain) continue; // this model dislikes a setting: ask again without them
           if (r.status === 429) {
             const why = JSON.stringify(r.data?.error || ''), wait = Number(why.match(/"retryDelay":"(\d+)/)?.[1]) || 60;
             rest(model, /PerDay/i.test(why) ? pacificMidnight() : Date.now() + wait * 1000);
-            last = 'limit';
-          } else last = 'down';
-          break;
+            throw fail('limit');
+          }
+          throw Object.assign(fail('down'), { status: r.status });
         }
-      }
-      throw fail(last);
+      };
+      return new Promise((resolve, reject) => {
+        const running = new Map(), tried = [];
+        let over = false, timer = 0;
+        const finish = (act, x) => {
+          if (over) return;
+          over = true; stopNow = null; clearTimeout(timer); clearTimeout(cap);
+          running.forEach(ctl => ctl.abort());
+          act(x);
+        };
+        const cap = setTimeout(() => {
+          running.forEach((ctl, m) => { slowUntil[m] = Date.now() + 600000; tried.push(`${m} no answer`); });
+          finish(reject, Object.assign(fail('slow'), { tried }));
+        }, WAIT.giveUp);
+        stopNow = () => finish(reject, fail('stopped'));
+        const next = () => {
+          clearTimeout(timer);
+          const model = queue.shift();
+          if (!model) return;
+          const ctl = new AbortController();
+          running.set(model, ctl);
+          if (queue.length) timer = setTimeout(() => { onWait(); next(); }, photo ? WAIT.photo : WAIT.text);
+          one(model, ctl).then(out => {
+            // Anything started earlier and still silent is slow today.
+            for (const m of running.keys()) { if (m === model) break; slowUntil[m] = Date.now() + 600000; }
+            finish(resolve, out);
+          }, e => {
+            if (over) return;
+            running.delete(model);
+            if (e.code === 'key' || e.code === 'blocked') { finish(reject, e); return; }
+            tried.push(`${model} ${e.status || { limit: 'limit used', offline: 'no connection', slow: 'no answer', unread: 'unreadable answer' }[e.code] || 'failed'}`);
+            tried[e.code] = true;
+            if (e.code === 'down' || e.code === 'slow') slowUntil[model] = Date.now() + 600000;
+            if (queue.length) next();
+            else if (!running.size) finish(reject, Object.assign(fail(['slow', 'down', 'unread', 'limit', 'offline'].find(k => tried[k]) || 'down'), { tried }));
+          });
+        };
+        next();
+      });
     },
   };
 })();
@@ -92,7 +142,7 @@ Rules:
 - One item per separate food. Keep a mixed dish as one item. Count oil, ghee, butter, sugar and sauces when they are mentioned or clearly visible.
 - For a photo of a plate, list what you can see and judge the weight from the plate, bowl, spoon or hand.
 - If a label is shown with no amount eaten, log one serving and say so in reply.
-- slot is "breakfast", "lunch", "preworkout", "dinner" or "snack" only if they said which meal, else "".
+- slot is "breakfast", "lunch", "preworkout", "dinner" or "snack" only if they said which meal, else "none".
 - If they are correcting the current list, return the whole corrected list, leaving other items as they are.
 - If there is no food in the message, return no items and ask for it in reply.
 - reply is one or two short plain sentences: the main thing you assumed, or the one question that would change the result most. Do not repeat the numbers. No praise.
@@ -100,7 +150,7 @@ Rules:
 const CHAT_SCHEMA = {
   type: 'object', required: ['reply', 'slot', 'items'],
   properties: {
-    reply: { type: 'string' }, slot: { type: 'string', enum: ['', 'breakfast', 'lunch', 'preworkout', 'dinner', 'snack'] },
+    reply: { type: 'string' }, slot: { type: 'string', enum: ['none', 'breakfast', 'lunch', 'preworkout', 'dinner', 'snack'] },
     items: { type: 'array', items: { type: 'object', required: ['name', 'query', 'brand', 'amount', 'grams', 'basis', 'ref_g', 'kcal', 'p', 'c', 'f'], properties: {
       name: { type: 'string' }, query: { type: 'string' }, brand: { type: 'string' }, amount: { type: 'string' }, basis: { type: 'string', enum: ['label', 'user', 'estimate'] },
       grams: { type: 'number' }, ref_g: { type: 'number' }, kcal: { type: 'number' }, p: { type: 'number' }, c: { type: 'number' }, f: { type: 'number' },
@@ -109,7 +159,8 @@ const CHAT_SCHEMA = {
 };
 const CHAT_ERRORS = {
   offline: 'No internet right now. Your message is still here, so send it again when you have signal.',
-  slow: 'Google took too long to answer. Try again.',
+  slow: 'None of Google\'s free models answered in 25 seconds. Your message is still here, so try again in a few minutes.',
+  stopped: 'Stopped. Your message is back in the box.',
   key: 'Google did not accept your key. Add it again.',
   limit: 'The free limit is used up for now. Wait a minute and try again. If it stays, it resets around 1 pm India time. Food search still works.',
   blocked: 'Google would not read that photo. Try another one, or type it.',
@@ -165,10 +216,10 @@ async function chatMatch(it) {
   const own = state.customFoods.find(f => foodWords(f.name).join(' ') === foodWords(it.name).join(' '));
   // One of his own foods, by name: a typed "1 serving" food has no real weight, so use it as one serving.
   if (own) { it.db = normaliseFood({ ...own, src: 'm' }); it.useDb = true; it.portion = own.servings?.[0]?.label === '1 serving'; if (it.portion) { it.grams = it.asked = 100; } return it; }
-  const find = async q => (await within(Foods.search(q), 9000))?.results;
+  const find = async q => (await within(Foods.search(q), 1500))?.results;
   let best = null;
   if (it.brand) {
-    best = chatBest(await find(`${it.brand} ${it.query}`), it) || chatBest(await within(searchOFF(`${it.brand} ${it.query}`), 7000), it);
+    best = chatBest(await find(`${it.brand} ${it.query}`), it) || chatBest(await within(searchOFF(`${it.brand} ${it.query}`), 1500), it);
   } else {
     best = chatBest(await find(it.query), it) || (it.name.toLowerCase() !== it.query.toLowerCase() ? chatBest(await find(it.name), it) : null);
   }
@@ -200,7 +251,7 @@ async function chatSend() {
   const turn = { me: true, text, pics: c.pics };
   c.log = c.log.filter(m => !m.bad);
   c.log.push(turn);
-  c.text = ''; c.pics = []; c.busy = true; c.open = null;
+  c.text = ''; c.pics = []; c.busy = true; c.note = ''; c.open = null;
   const box = document.getElementById('fc-text');
   if (box) { box.value = ''; box.blur(); }
   chatRender();
@@ -212,7 +263,11 @@ async function chatSend() {
     { text: `${before ? `Earlier messages:\n${before}\n\n` : ''}${list.length ? `Current list:\n${JSON.stringify(list)}\n\n` : ''}New message:\n${text || '(photo only)'}` },
   ];
   try {
-    const out = await Gemini.ask(CHAT_SYSTEM, parts, CHAT_SCHEMA);
+    const out = await Gemini.ask(CHAT_SYSTEM, parts, CHAT_SCHEMA, () => {
+      c.note = 'Google is slow right now. Asking another model too.';
+      const el = document.querySelector('.fc-note');
+      if (el && ui.chat === c) el.textContent = c.note;
+    });
     const old = c.items;
     const items = (Array.isArray(out.items) ? out.items : []).slice(0, 20).map(chatItem).filter(Boolean);
     const next = await Promise.all(items.map(it => {
@@ -230,7 +285,7 @@ async function chatSend() {
     c.log.pop(); // back into the box, ready to send again
     if (!c.text) c.text = turn.text;
     c.pics = [...turn.pics, ...c.pics].slice(0, CHAT_PICS);
-    c.log.push({ bad: true, code: e.code, text: CHAT_ERRORS[e.code] || CHAT_ERRORS.down });
+    c.log.push({ bad: true, code: e.code, text: CHAT_ERRORS[e.code] || CHAT_ERRORS.down, more: (e.tried || []).map(t => t.replace('gemini-', '')).join(', ') });
     const b = document.getElementById('fc-text');
     if (b) b.value = c.text;
   }
@@ -265,12 +320,14 @@ SHEETS.foodChat = () => {
   const c = ui.chat = ui.chat || newChat(slotNow(), today());
   const head = `<div class="sh-head">${ui.sheetStack.length ? `<button class="ic-btn" data-a="closeSheet" aria-label="Back">${i('back')}</button>` : ''}<div class="sh-title"><h2>What did you eat?</h2><p class="dim sm">${esc(niceDate(c.date))}</p></div>${c.log.length ? '<button class="link" data-a="chatReset">Start over</button>' : ''}<button class="ic-btn" data-a="closeAll" aria-label="Close">${i('close')}</button></div>`;
   if (!Gemini.ready()) return head + chatSetup(c);
+  Gemini.warm();
+  Foods.start();
   const pics = (list, cls = '') => (list?.length ? `<span class="fc-pics ${cls}">${list.map(d => `<img src="${d}" alt="Photo you sent">`).join('')}</span>` : '');
-  const log = c.log.map(m => (m.me ? `<div class="fc-me">${pics(m.pics)}${m.text ? `<span>${esc(m.text)}</span>` : ''}</div>` : `<div class="fc-bot${m.bad ? ' bad' : ''}"${m.bad ? ' role="alert"' : ''}>${esc(m.text)}${m.code === 'key' ? ' <button class="link strong" data-a="chatForget">Change key</button>' : ''}</div>`)).join('');
+  const log = c.log.map(m => (m.me ? `<div class="fc-me">${pics(m.pics)}${m.text ? `<span>${esc(m.text)}</span>` : ''}</div>` : `<div class="fc-bot${m.bad ? ' bad' : ''}"${m.bad ? ' role="alert"' : ''}>${esc(m.text)}${m.code === 'key' ? ' <button class="link strong" data-a="chatForget">Change key</button>' : ''}${m.more ? `<small class="fc-more">${esc(m.more)}</small>` : ''}</div>`)).join('');
   const card = c.items.length && !c.busy ? `<div class="fc-card"><ul>${c.items.map(it => chatItemRow(it, c.open === it.id)).join('')}</ul><dl class="fc-total" id="fc-total">${chatTotalCells(chatTotals(c))}</dl>
       <div class="fc-add"><select id="fc-slot" data-f="chatSlot" aria-label="Meal">${SLOTS.map(([k, l]) => `<option value="${k}" ${k === c.slot ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="btn solid" data-a="chatAdd">Add to log</button></div></div>` : '';
   return `${head}<div class="fc-log" aria-live="polite">${log || `<div class="fc-hello"><h3>Type it, or snap it</h3><p class="dim">A plate, a label, or numbers you already know. Say how much you had.</p><div class="pills">${CHAT_TRIES.map(t => `<button class="pill" data-a="chatTry" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>`}
-      ${c.busy ? '<div class="fc-bot" role="status" aria-label="Working it out"><span class="fc-wait"><i></i><i></i><i></i></span></div>' : ''}${card}</div>
+      ${c.busy ? `<div class="fc-bot fc-busy" role="status" aria-label="Working it out"><span class="fc-wait"><i></i><i></i><i></i></span><span class="fc-note">${esc(c.note || '')}</span><button class="link" data-a="chatStop">Stop</button></div>` : ''}${card}</div>
     <div class="fc-bar">${c.pics.length ? `<div class="fc-att">${c.pics.map((d, n) => `<button data-a="chatUnpic" data-n="${n}" aria-label="Remove photo"><img src="${d}" alt="">${i('close')}</button>`).join('')}</div>` : ''}
       <div class="fc-in"><button class="fc-b" data-a="chatPhoto" aria-label="Add a photo">${i('camera')}</button><textarea id="fc-text" rows="1" data-f="chatText" placeholder="${c.items.length ? 'Change something...' : '2 rotis, dal, 150 g chicken...'}" aria-label="What you ate">${esc(c.text)}</textarea><button class="fc-b send" data-a="chatSend" aria-label="Send" ${c.busy || (!c.text.trim() && !c.pics.length) ? 'disabled' : ''}>${i('up')}</button></div>
       <input type="file" id="fc-file" accept="image/*" multiple hidden></div>`;
@@ -298,6 +355,7 @@ const CHAT_ACTIONS = {
   chatReset() { const c = ui.chat; ui.chat = newChat(c.slot, c.date); renderSheet(); },
   chatTry(d) { ui.chat.text = d.v; const b = document.getElementById('fc-text'); if (b) { b.value = d.v; b.focus(); } chatSendState(); },
   chatSend,
+  chatStop() { Gemini.stop(); },
   chatPhoto() { document.getElementById('fc-file')?.click(); },
   chatUnpic(d) { ui.chat.pics.splice(Number(d.n), 1); renderSheet(); },
   chatOpen(d) { ui.chat.open = ui.chat.open === d.id ? null : d.id; renderSheet(); },
