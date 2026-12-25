@@ -3,7 +3,6 @@
 //
 // Water:  day.waterLog = [{ id, ml, at }] with at in minutes from midnight; day.water keeps the total in litres.
 // Dizzy spells during a workout: day.dizzy = [{ at, during }].
-// iPhone alerts come from water.ics, a repeating calendar he subscribes to once. A web page can't schedule its own.
 
 /* ---------- Water ---------- */
 const BOTTLE_ML = 1000, WATER_END = 22 * 60 + 30; // stops at 10:30 pm so it doesn't break his sleep
@@ -54,8 +53,7 @@ function waterCard(k) {
   return `<section class="block card water-card"><div class="q-head"><h2>Water</h2><button class="link strong" data-a="openSheet" data-type="water" data-k="${k}">${litres(p.had)} of ${litres(p.goal)}</button></div>
     <div class="wb-row" role="img" aria-label="${litres(p.had)} of ${litres(p.goal)} drunk">${bottles}</div>
     <p class="sm wb-line ${tone}">${line}</p>
-    <div class="wb-add"><button class="btn line" data-a="addWater" data-k="${k}" data-ml="${BOTTLE_ML / 2}">+ Half bottle</button><button class="btn solid" data-a="addWater" data-k="${k}" data-ml="${BOTTLE_ML}">+ Full bottle</button></div>
-    ${k === today() && !state.settings.waterAlerts ? '<button class="link strong wb-remind" data-a="openSheet" data-type="waterAlerts">Turn on iPhone reminders</button>' : ''}</section>`;
+    <div class="wb-add"><button class="btn line" data-a="addWater" data-k="${k}" data-ml="${BOTTLE_ML / 2}">+ Half bottle</button><button class="btn solid" data-a="addWater" data-k="${k}" data-ml="${BOTTLE_ML}">+ Full bottle</button></div></section>`;
 }
 function waterSheet(s) {
   const k = s.k || today(), log = waterLogOn(k);
@@ -63,16 +61,7 @@ function waterSheet(s) {
     ${log.length ? `<ul class="rows">${log.map(x => `<li><div class="row"><span>${litres(x.ml)}<em>${x.at != null ? clock12(x.at) : 'no time'}</em></span><button class="link danger" data-a="dropWater" data-k="${k}" data-id="${x.id}">Remove</button></div></li>`).join('')}</ul>` : '<p class="dim">Nothing logged yet.</p>'}
     <div class="wb-add"><button class="btn line" data-a="addWater" data-k="${k}" data-ml="${BOTTLE_ML / 2}">+ Half bottle</button><button class="btn solid" data-a="addWater" data-k="${k}" data-ml="${BOTTLE_ML}">+ Full bottle</button></div>
     <h3 class="sh-sub">Your goal</h3><p class="sm">${litres((state.targets.water || 3) * 1000)} a day in 1 litre bottles, and one more bottle on gym days, spread from waking up to ${clock12(WATER_END)}.</p>
-    <div class="form"><button class="btn line wide" data-a="openSheet" data-type="targets">Change the goal</button><button class="btn line wide" data-a="openSheet" data-type="waterAlerts">iPhone reminders</button></div>`;
-}
-function waterAlertsSheet() {
-  const feed = `webcal://${location.host}${location.pathname.replace(/[^/]*$/, '')}water.ics`;
-  return `${sheetHead('Water reminders', '7 alerts a day, 9:30 am to 9:30 pm')}
-    <p>Your iPhone's Calendar sends these, so they arrive even when Repsolute is closed.</p>
-    <ol class="fc-steps"><li>Tap the button below, then tap Subscribe.</li><li>If you see <b>Remove Alarms</b>, keep it off. That switch silences the reminders.</li><li>In Settings, Notifications, Calendar: allow notifications and sounds.</li></ol>
-    <div class="form"><a class="btn solid wide" href="${esc(feed)}" data-a="waterAlertsOpened">Add to iPhone Calendar</a>
-    ${state.settings.waterAlerts ? '' : '<button class="btn line wide" data-a="waterAlertsDone">I\'ve added them</button>'}</div>
-    <p class="sm dim">The times are fixed and keep coming even after you've finished your water. To stop them, open Calendar, tap Calendars, then the info button next to Water, and unsubscribe.</p>`;
+    <div class="form"><button class="btn line wide" data-a="openSheet" data-type="targets">Change the goal</button></div>`;
 }
 
 /* ---------- Coming back after a break ---------- */
@@ -89,7 +78,7 @@ function comeback(k = today()) {
   }
   return null;
 }
-const comebackBanner = c => `<p class="banner">Easy session ${c.n} of ${EASY_SESSIONS} after ${c.gap} days off: half the sets, longer rests.</p>`;
+const comebackBanner = c => `<p class="banner">Easy session ${c.n} of ${EASY_SESSIONS} after ${c.gap} days off: half the sets.</p>`;
 function readySheet(s) {
   const k = today(), c = comeback() || { n: 1, gap: BREAK_DAYS }, kcal = dayTotals(k).kcal, ml = waterMl(k), sl = sleepParts(k);
   const checks = [
@@ -122,7 +111,7 @@ function waterReport(days) {
   return out;
 }
 
-Object.assign(SHEETS, { water: waterSheet, waterAlerts: waterAlertsSheet, ready: readySheet, dizzy: dizzySheet });
+Object.assign(SHEETS, { water: waterSheet, ready: readySheet, dizzy: dizzySheet });
 const WATER_ACTIONS = {
   addWater(d) {
     const k = d.k || today(), day = getDay(k), ml = Number(d.ml), before = waterMl(k), goal = waterGoalMl(k);
@@ -145,15 +134,13 @@ const WATER_ACTIONS = {
     haptic();
     commit();
   },
-  waterAlertsOpened() { haptic(); }, // the link itself opens Calendar
-  waterAlertsDone() { state.settings.waterAlerts = true; toast('Reminders set'); closeSheet(); },
   startReady(d) { ui.sheet = null; ui.sheetStack = []; startWorkout(findDay(d.id), today(), true); },
   dizzyEnd() {
     const a = state.active, day = getDay(today()), sets = a ? sum(a.exercises.map(e => e.sets.filter(x => x.done && isWorking(x)).length)) : 0;
     day.dizzy = [...(day.dizzy || []), { at: nowMin(), during: a?.name || null, sets }];
     ui.sheet = null; ui.sheetStack = [];
     if (sets) finishWorkout(true);
-    else { state.active = null; stopRest(); releaseWake(); commit(); }
+    else { state.active = null; releaseWake(); commit(); }
     toast('Logged. Rest now, and don\'t ride home yet.');
   },
 };

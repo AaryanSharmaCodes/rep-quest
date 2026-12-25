@@ -514,6 +514,19 @@ COACH_UPDATES.push((u13 => ({
   lifts: { ...u13.lifts, 'Machine chest press': { w: 70, reps: [10, 10, 10], note: 'Same weight as last time, half the sets.' }, 'Leg press': { w: 85, reps: [10, 10, 10], note: 'First leg day since November. Get up slowly after each set.' } },
 }))(COACH_UPDATES.find(u => u.id === 13)));
 
+// 25 Dec, evening: Saturday's session is back on and the normal week starts Monday.
+// The next two sessions are still half the sets (comeback() in js/water.js); everything after that is full size.
+COACH_UPDATES.push((u14 => ({
+  ...u14, id: 15,
+  dayPlan: { '2026-12-26': 'Lower body', '2026-12-27': null, '2026-12-28': 'Upper body', '2026-12-29': 'Lower body', '2026-12-30': null, '2026-12-31': 'Push', '2027-01-01': 'Pull', '2027-01-02': 'Legs, arms and abs', '2027-01-03': null },
+  rules: [
+    'Sat 26: Lower body, half the sets with the lighter weights filled in. Stop with 3 reps left. Sun 27: rest and check-in.',
+    'Mon 28: Upper body, half the sets. From Tue 29 the normal 5-day week, full sets: Tue Lower, Thu Push, Fri Pull, Sat Legs, arms and abs.',
+    'From Tue 29: if the light weight left 3 or more reps, go back towards your November weight.',
+    ...u14.rules.filter(r => !/^(No gym Sat 26|Next week, if|Monday and Wednesday are)/.test(r)),
+  ],
+}))(COACH_UPDATES.find(u => u.id === 14)));
+
 // Runs inside migrate on the loaded save, so it works on any copy (phone, cloud) and only once per update.
 function applyCoach(s) {
   if (!s.onboarded) return;

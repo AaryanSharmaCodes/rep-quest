@@ -158,7 +158,7 @@ const SHEETS = {
       <p class="sm dim">${esc(mode.says)} ${refLinks(mode.refs)}</p>
       <div class="form">
         <div class="three">${inWorkout ? '' : rowField('Sets', 'sets', e.sets)}${rowField(`Low ${unitWord(e)}`, 'lo', e.lo)}${rowField(`High ${unitWord(e)}`, 'hi', e.hi)}</div>
-        <div class="three">${rowField('Weight jump, kg', 'inc', e.inc, 'decimal')}${rowField('Rest, sec', 'rest', e.rest)}</div>
+        <div class="two">${rowField('Weight jump, kg', 'inc', e.inc, 'decimal')}</div>
         <label>Note<input data-f="row" data-k="note" value="${esc(e.note || '')}" placeholder="Seat 4, slow on the way down"></label>
         <label class="row-check"><input type="checkbox" class="sw" data-f="rowBool" data-k="superset" ${e.superset ? 'checked' : ''}><span>Superset with the next exercise</span></label>
         ${inWorkout ? `<label class="row-check"><input type="checkbox" class="sw" id="mirror-plan" data-f="mirror" ${ui.mirrorPlan !== false ? 'checked' : ''}><span>Save these to my plan too</span></label>` : ''}
@@ -193,7 +193,7 @@ const SHEETS = {
     return `${sheetHead('Create an exercise')}
       <div class="form">${field('Name', 'nx-name', '')}
       <label>Main muscle<select id="nx-muscle">${Object.entries(MUSCLE_NAMES).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
-      <label>Type<select id="nx-kind"><option value="compound">Compound, longer rest</option><option value="isolation">Isolation, shorter rest</option></select></label>
+      <label>Type<select id="nx-kind"><option value="compound">Compound</option><option value="isolation">Isolation</option></select></label>
       <button class="btn solid wide" data-a="createExercise">Add exercise</button></div>`;
   },
   lift(s) {

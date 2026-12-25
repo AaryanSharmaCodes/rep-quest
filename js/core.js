@@ -61,7 +61,7 @@ function scheduleSave() { if (state) state.editedAt = Date.now(); clearTimeout(s
 function flushSave() { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; writeSave(); } }
 
 /* ---------- State ---------- */
-const APP_VERSION = 46; // matches CACHE in sw.js
+const APP_VERSION = 47; // matches CACHE in sw.js
 // set: background, text, then the three colours. Main = things you press, second = progress, third = rewards.
 const THEMES = [
   { id: 'summit', name: 'Summit', mix: 'Violet, sea glass and champagne on ink', bar: '#0b0c12', set: ['#0b0c12', '#f6f3ec', '#7a5af8', '#5fcdbb', '#e8c47c'], fx: ['#7a5af8', '#5fcdbb', '#e8c47c', '#f6f3ec'], shapes: ['circle', 'star'], burst: 1 },
@@ -243,7 +243,7 @@ const freshSetup = () => ({ step: 0, name: '', weight: '', height: '', age: '', 
 let state = defaultState();
 const ui = {
   tab: 'today', openedOn: today(), foodDate: today(), logDate: today(), planDay: new Date().getDay(), sheet: null, sheetStack: [],
-  range: 90, rest: null, day: null, dayBack: null, foodChart: 'kcal', showMuscles: false, showAllLifts: false, setup: freshSetup(), guideOs: null, installEvent: null, lastCleared: {}, bars: {}, nums: {}, enter: true, searchToken: 0, foodIndex: {}, foodDb: { loaded: 0, total: 0, done: false },
+  range: 90, day: null, dayBack: null, foodChart: 'kcal', showMuscles: false, showAllLifts: false, setup: freshSetup(), guideOs: null, installEvent: null, lastCleared: {}, bars: {}, nums: {}, enter: true, searchToken: 0, foodIndex: {}, foodDb: { loaded: 0, total: 0, done: false },
   charts: {}, swapScope: 'today', foodTab: 'all', fresh: true,
 };
 

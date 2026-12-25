@@ -26,7 +26,6 @@ function playClang() { tone(1250, 0.22, 'triangle', 0.05); tone(1873, 0.16, 'sin
 function playTick() { tone(880, 0.05, 'sine', 0.05); }
 // A soft rising double blip, like a bubble: food, supplements, sleep and caffeine logged.
 function playFood() { tone(587, 0.07, 'sine', 0.07); tone(880, 0.1, 'sine', 0.06, 0.055); tone(1320, 0.08, 'triangle', 0.025, 0.1); }
-function playBeep() { tone(880, 0.16, 'sine', 0.16); tone(1175, 0.2, 'sine', 0.16, 0.2); }
 function playBest() { tone(784, 0.1, 'triangle', 0.1); tone(1175, 0.2, 'triangle', 0.1, 0.1); }
 // Climbs a little with each set of an exercise, so finishing one sounds like getting somewhere.
 function playSetDone(n) { const f = 523 * 2 ** (Math.min(n, 8) * 2 / 12); tone(f, 0.09, 'triangle', 0.09); tone(f * 1.5, 0.14, 'sine', 0.05, 0.06); }
@@ -62,7 +61,6 @@ function render() {
   ui.screen = screen;
   renderTabs(onWelcome);
   renderSheet();
-  tickRest();
   tickClock();
   Motion.afterRender(app, entering);
 }
@@ -198,7 +196,7 @@ async function onlineSearch() {
 function rowsToActive(rows, deload, easy) {
   return rows.map(e => {
     const count = deload || easy ? Math.max(1, Math.ceil(e.sets / 2)) : e.sets;
-    return { ...clone(withCoachRange(e)), planRow: e.id, ...(easy ? { rest: Math.max(e.rest || 90, 120) } : {}), chosen: deload ? 'lighter' : undefined, sets: Array.from({ length: count }, () => ({ w: '', r: '', done: false })) };
+    return { ...clone(withCoachRange(e)), planRow: e.id, chosen: deload ? 'lighter' : undefined, sets: Array.from({ length: count }, () => ({ w: '', r: '', done: false })) };
   });
 }
 // A date in the past means logging a session after the fact. It sits at midday on that day, so history stays in order.
@@ -261,7 +259,7 @@ function finishWorkout(force = false) {
     }),
   })).filter(e => e.sets.length);
   if (!exercises.length) {
-    if (confirm('No sets are ticked off. Throw this workout away?')) { state.active = null; stopRest(); releaseWake(); commit(); }
+    if (confirm('No sets are ticked off. Throw this workout away?')) { state.active = null; releaseWake(); commit(); }
     return;
   }
   const open = a.exercises.flatMap(e => e.sets).filter(s => !s.done).length;
@@ -272,7 +270,7 @@ function finishWorkout(force = false) {
   recomputePRs();
   if (!state.profile.startDate || a.date < state.profile.startDate) state.profile.startDate = a.date;
   state.active = null;
-  stopRest();
+ 
   releaseWake();
   if (a.date !== today()) { ui.tab = 'today'; ui.day = a.date; ui.enter = true; }
   ui.sheet = { type: 'summary', id: w.id };
@@ -304,37 +302,7 @@ async function rowFromName(name, keep = {}) {
   return withCoachRange({ ...planRow(name, keep.sets ?? 3, keep.lo ?? (kind === 'compound' ? 8 : 10), keep.hi ?? (kind === 'compound' ? 12 : 15)), p: x?.p || 'abs', s: x?.s || [], kind, inc, rest: kind === 'compound' ? 150 : 90 });
 }
 
-/* ---------- Rest timer and clocks ---------- */
-let restInterval = null;
-function startRest(seconds) {
-  ui.rest = { endsAt: Date.now() + seconds * 1000, total: seconds, beeped: false };
-  if (!restInterval) restInterval = setInterval(tickRest, 250);
-  tickRest();
-}
-function stopRest() {
-  ui.rest = null;
-  clearInterval(restInterval);
-  restInterval = null;
-  const el = document.getElementById('rest');
-  el.hidden = true;
-  el.innerHTML = '';
-}
-function tickRest() {
-  const el = document.getElementById('rest');
-  if (!ui.rest || !state.active) { if (el) el.hidden = true; return; }
-  const left = Math.ceil((ui.rest.endsAt - Date.now()) / 1000);
-  if (left <= 0 && !ui.rest.beeped) { ui.rest.beeped = true; playBeep(); haptic(); }
-  if (left <= -8) { stopRest(); return; }
-  const shown = Math.max(left, 0);
-  const pct = clamp((ui.rest.endsAt - Date.now()) / (ui.rest.total * 1000) * 100, 0, 100);
-  const time = `${Math.floor(shown / 60)}:${pad(shown % 60)}`;
-  if (el.hidden || !el.firstChild) {
-    el.hidden = false;
-    el.innerHTML = `<i class="rest-fill"></i><button class="rest-b" data-a="restAdd" data-by="-15" aria-label="15 seconds less">−15</button><b class="rest-t"></b><button class="rest-b" data-a="restAdd" data-by="15" aria-label="15 seconds more">+15</button><button class="rest-b rest-skip" data-a="restSkip">Skip</button>`;
-  }
-  el.querySelector('.rest-t').textContent = left <= 0 ? 'Go' : time;
-  el.querySelector('.rest-fill').style.width = `${pct}%`;
-}
+/* ---------- Clock ---------- */
 function tickClock() {
   const clock = document.getElementById('clock');
   if (!clock || !state.active) return;
@@ -885,8 +853,6 @@ const A = {
       const seen = state.active.exercises.flatMap(x => (x.name === e.name ? x.sets.filter(y => y !== s && y.done) : [])).map(y => setScore({ w: Number(y.w) || 0, r: Number(y.r) || 0 }));
       if (!seen.some(x => x >= score)) { best = true; toast(`New best: ${setText(now, e.unit)}`, 'best'); playBest(); }
     }
-    const moreInLinked = e.superset && d.i < state.active.exercises.length - 1;
-    if (!moreInLinked) startRest(s.type === 'warmup' ? 60 : e.rest || 90);
     const finished = e.sets.every(x => x.done);
     const lastSets = exerciseHistory(state.workouts, e.name, 1)[0]?.sets.filter(isWorking) || [];
     const prevSet = isWorking(s) && s.type !== 'drop' ? lastSets[e.sets.slice(0, Number(d.j)).filter(x => isWorking(x) && x.type !== 'drop').length] : null;
@@ -925,10 +891,8 @@ const A = {
     closeAll();
   },
   cancelWorkout() {
-    if (confirm('Discard this workout? Its sets will not be saved.')) { state.active = null; stopRest(); releaseWake(); commit(); }
+    if (confirm('Discard this workout? Its sets will not be saved.')) { state.active = null; releaseWake(); commit(); }
   },
-  restAdd(d) { if (ui.rest) { ui.rest.endsAt += Number(d.by) * 1000; ui.rest.beeped = false; tickRest(); } },
-  restSkip() { stopRest(); },
   swapScope(d) { ui.swapScope = d.v; render(); },
   async swapTo(d) {
     const s = ui.sheet;
@@ -1040,7 +1004,7 @@ const A = {
       const logged = state.active.exercises.some(e => e.sets.some(x => x.done));
       if (logged && !confirm('Switch plans and discard this workout? The sets you logged will not be saved.')) return;
       state.active = null;
-      stopRest();
+     
       releaseWake();
     }
     state.programArchive = state.programArchive || {};
@@ -1287,7 +1251,7 @@ function applyTheme(id) {
 let swReg = null, updateReady = false;
 // A new release has taken over. Reload now unless that would interrupt something.
 function applyUpdate() {
-  if (!updateReady || state.active || ui.sheet || ui.rest || document.activeElement?.matches('input,textarea,select')) return;
+  if (!updateReady || state.active || ui.sheet || document.activeElement?.matches('input,textarea,select')) return;
   updateReady = false;
   flushSave();
   location.reload();
