@@ -1,6 +1,6 @@
 'use strict';
 // Talks to the search worker, plus online lookups for anything the bundled database misses.
-const SOURCE_NAMES = { c: 'Typical estimate', i: 'Indian Nutrient Databank', s: 'USDA FNDDS', f: 'USDA Foundation', l: 'USDA SR Legacy', o: 'Open Food Facts', u: 'USDA online', m: 'My food', n: 'IFCT 2017 (NIN)' };
+const SOURCE_NAMES = { c: 'Typical estimate', i: 'Indian Nutrient Databank', s: 'USDA FNDDS', f: 'USDA Foundation', l: 'USDA SR Legacy', o: 'Open Food Facts', u: 'USDA online', m: 'My food', g: 'AI estimate', t: 'From a label photo', n: 'IFCT 2017 (NIN)' };
 
 // iOS can kill the worker while the app sits in the background, and nothing tells the page.
 // So every request has a deadline: a silent worker is replaced and the request is sent again.

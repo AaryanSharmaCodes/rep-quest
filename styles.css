@@ -554,18 +554,6 @@ body::after { content: ''; position: fixed; left: 0; right: 0; bottom: 0; z-inde
 .tc i { display: block; height: 6px; }
 .tc i:nth-child(1) { width: 60%; }
 .tc i:nth-child(2) { width: 85%; }
-.tc-game { background: radial-gradient(90% 70% at 90% 0, #7a45e0, #170e33 75%); }
-.tc-game i { background: #dfceff; }
-.tc-game i:last-child { background: #b78eff; }
-.tc-light { background: #f7f7f4; border-radius: 10px; }
-.tc-light i { background: #c9c9c5; border-radius: 3px; }
-.tc-light i:last-child { background: #17171a; }
-.tc-dark { background: #0f0f11; border-radius: 10px; }
-.tc-dark i { background: #52525b; border-radius: 3px; }
-.tc-dark i:last-child { background: #fff; }
-.tc-arcade { background: #0b1026; border: 2px solid #29e6ff; box-shadow: 3px 3px 0 #ff3d81; }
-.tc-arcade i { background: #29e6ff; }
-.tc-arcade i:last-child { background: #ffe14d; }
 .btn.google { width: 100%; background: #fff; color: #1f1f1f; border: 1px solid #dadce0; gap: 10px; }
 .g-mark { width: 20px; height: 20px; flex: none; }
 .cloud-note { margin: 8px 0 12px; }

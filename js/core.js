@@ -61,16 +61,20 @@ function scheduleSave() { if (state) state.editedAt = Date.now(); clearTimeout(s
 function flushSave() { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; writeSave(); } }
 
 /* ---------- State ---------- */
-const APP_VERSION = 43; // matches CACHE in sw.js
+const APP_VERSION = 44; // matches CACHE in sw.js
+// set: background, text, then the three colours. Main = things you press, second = progress, third = rewards.
 const THEMES = [
-  { id: 'summit', name: 'Summit', bar: '#050309', fx: ['#8f6bff', '#c9b6ff', '#ffffff', '#5a35e0'], shapes: ['circle', 'star'], burst: 1 },
-  { id: 'ember', name: 'Ember', bar: '#141518', fx: ['#ff8a2a', '#ffc48a', '#ffffff', '#9fb8dc'], shapes: ['square', 'circle'], burst: 1.1 },
-  { id: 'volt', name: 'Volt', bar: '#060a05', fx: ['#b9f227', '#52e08c', '#ffffff', '#e8ff9a'], shapes: ['circle'], burst: 1.1 },
-  { id: 'tide', name: 'Tide', bar: '#070b0c', fx: ['#7ff3ea', '#ffffff', '#2fb8b0'], shapes: ['circle'], burst: 1 },
-  { id: 'game', name: 'Quest', bar: '#170e33', fx: ['#b78eff', '#dfceff', '#ffffff', '#7f5cff'], shapes: ['star', 'circle'], burst: 1 },
-  { id: 'light', name: 'Minimal', bar: '#f7f7f4', fx: ['#17171a', '#8a8a8e', '#c9c9c5'], shapes: ['circle'], burst: 0.6 },
-  { id: 'dark', name: 'Dark', bar: '#0f0f11', fx: ['#ffffff', '#a1a1aa', '#52525b'], shapes: ['circle'], burst: 0.6 },
-  { id: 'arcade', name: 'Arcade', bar: '#0b1026', fx: ['#ffe14d', '#ff3d81', '#29e6ff', '#7cff6b'], shapes: ['square'], burst: 1.2 },
+  { id: 'summit', name: 'Summit', mix: 'Violet, sea glass and champagne on ink', bar: '#0b0c12', set: ['#0b0c12', '#f6f3ec', '#7a5af8', '#5fcdbb', '#e8c47c'], fx: ['#7a5af8', '#5fcdbb', '#e8c47c', '#f6f3ec'], shapes: ['circle', 'star'], burst: 1 },
+  { id: 'royal', name: 'Royal', mix: 'Brass, sky and coral on deep navy', bar: '#0a1322', set: ['#0a1322', '#f7f3e8', '#dcb262', '#86b2f2', '#f0a08c'], fx: ['#dcb262', '#86b2f2', '#f0a08c', '#f7f3e8'], shapes: ['circle', 'star'], burst: 1 },
+  { id: 'grove', name: 'Grove', mix: 'Copper, emerald and pale gold on forest', bar: '#0a1612', set: ['#0a1612', '#f6f1e4', '#e59a64', '#58c79c', '#ecd59a'], fx: ['#e59a64', '#58c79c', '#ecd59a', '#f6f1e4'], shapes: ['circle'], burst: 1 },
+  { id: 'velvet', name: 'Velvet', mix: 'Rose, champagne and dusty teal on burgundy', bar: '#170c11', set: ['#170c11', '#faf0ec', '#f2899c', '#e6c58c', '#85c9c2'], fx: ['#f2899c', '#e6c58c', '#85c9c2', '#faf0ec'], shapes: ['circle'], burst: 1 },
+  { id: 'ember', name: 'Ember', mix: 'Orange, steel blue and cream on graphite', bar: '#131417', set: ['#131417', '#fbf8f2', '#ff8a2a', '#8fb9ea', '#f2d8a0'], fx: ['#ff8a2a', '#8fb9ea', '#f2d8a0', '#fbf8f2'], shapes: ['square', 'circle'], burst: 1.1 },
+  { id: 'volt', name: 'Volt', mix: 'Lime, ice blue and coral on black', bar: '#0b0d0f', set: ['#0b0d0f', '#f6f8f2', '#c4f53c', '#7fc4f5', '#ff9f7a'], fx: ['#c4f53c', '#7fc4f5', '#ff9f7a', '#f6f8f2'], shapes: ['circle'], burst: 1.1 },
+  { id: 'tide', name: 'Tide', mix: 'Aqua, coral and sand on midnight', bar: '#0a0e13', set: ['#0a0e13', '#f5fafb', '#7ff3ea', '#ffa48c', '#f1dba4'], fx: ['#7ff3ea', '#ffa48c', '#f1dba4', '#f5fafb'], shapes: ['circle'], burst: 1 },
+  { id: 'game', name: 'Quest', mix: 'Lavender, mint and gold on violet', bar: '#170e33', set: ['#170e33', '#f5f0ff', '#b78eff', '#7fd6cf', '#f2c76e'], fx: ['#b78eff', '#7fd6cf', '#f2c76e', '#f5f0ff'], shapes: ['star', 'circle'], burst: 1 },
+  { id: 'light', name: 'Minimal', mix: 'Black, blue and rust on white', bar: '#f7f7f4', set: ['#f7f7f4', '#17171a', '#17171a', '#2563c9', '#b3541e'], fx: ['#17171a', '#2563c9', '#b3541e', '#17171a'], shapes: ['circle'], burst: 0.6 },
+  { id: 'dark', name: 'Dark', mix: 'White, blue and amber on black', bar: '#0f0f11', set: ['#0f0f11', '#f4f4f5', '#f4f4f5', '#8ab4f0', '#e8b85a'], fx: ['#f4f4f5', '#8ab4f0', '#e8b85a', '#f4f4f5'], shapes: ['circle'], burst: 0.6 },
+  { id: 'arcade', name: 'Arcade', mix: 'Yellow, cyan and pink on navy', bar: '#0b1026', set: ['#0b1026', '#f4f7ff', '#ffe14d', '#29e6ff', '#ff6a9e'], fx: ['#ffe14d', '#29e6ff', '#ff6a9e', '#f4f7ff'], shapes: ['square'], burst: 1.2 },
 ];
 // His daily supplements, from the labels (per serving).
 const DEFAULT_SUPPLEMENTS = [

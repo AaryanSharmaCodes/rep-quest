@@ -8,6 +8,8 @@ const ICON = {
   you: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.500 4-6.500 8-6.500s7 2 8 6.500"/></svg>',
   swap: '<svg viewBox="0 0 24 24"><path d="M4 8h13l-4-4M20 16H7l4 4"/></svg>',
   share: '<svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>',
+  chat: '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-4.500 4V16H4z"/><path d="M8 9h8M8 12h5"/></svg>',
+  camera: '<svg viewBox="0 0 24 24"><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg>',
   more: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.200"/><circle cx="12" cy="12" r="1.200"/><circle cx="19" cy="12" r="1.200"/></svg>',
   tick: '<svg viewBox="0 0 24 24"><path pathLength="1" d="M5 13l4.500 4.500L19 7"/></svg>',
   close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
@@ -137,6 +139,9 @@ function adviceRow(o) {
     <span class="refs">${refLinks(o.refs)}</span></div></li>`;
 }
 
+// Each theme shown as its own colours: background, text line, then main, second and third.
+const themePicker = () => `<div class="themes">${THEMES.map(t => `<button class="theme-card${state.settings.theme === t.id ? ' on' : ''}" data-a="setTheme" data-v="${t.id}" aria-pressed="${state.settings.theme === t.id}"><span class="tc" style="background:${t.set[0]}"><i class="tc-ink" style="background:${t.set[1]}"></i><span>${t.set.slice(2).map(c => `<i style="background:${c}"></i>`).join('')}</span></span><b>${t.name}</b></button>`).join('')}</div>`;
+
 /* ---------- Today ---------- */
 const QUEST_ICON = { train: 'train', protein: 'protein', calories: 'flame', weigh: 'scale' };
 // Protein and calories sit side by side while both are open, with a ring each. The rest get the full width.
@@ -146,17 +151,21 @@ function questList(list, info, fresh) {
 }
 function questCard(q, info, fresh, pair) {
   const pct = info.pct == null ? null : clamp(info.pct, 0, 1), half = pair && ['protein', 'calories'].includes(q.id);
+  // Side by side, each says one thing: how much is left.
+  if (half) return `<li data-flip data-key="quest-${q.id}" class="half"><button ${info.open} class="quest q-${q.id} ring">
+    ${miniRing(pct, i(QUEST_ICON[q.id]))}<span class="q-main"><b class="q-big">${info.big}</b><span class="q-name">${info.cap}</span></span><span class="q-val">${info.value}</span></button></li>`;
   const photo = q.id === 'train' && !q.done ? info.photo : null;
-  return `<li data-flip data-key="quest-${q.id}" class="${half ? 'half' : ''}"><button ${info.open} class="quest q-${q.id}${half ? ' ring' : ''}${photo ? ' photo' : ''}${q.done ? ' done' : ''}${fresh.includes(q.id) ? ' fresh' : ''}">
+  return `<li data-flip data-key="quest-${q.id}" ><button ${info.open} class="quest q-${q.id}${photo ? ' photo' : ''}${q.done ? ' done' : ''}${fresh.includes(q.id) ? ' fresh' : ''}">
     ${photo ? `<img class="q-photo" src="${photo}" alt="" width="320" height="240">` : ''}
-    ${half ? miniRing(pct, i(QUEST_ICON[q.id])) : `<span class="q-ic">${i(QUEST_ICON[q.id])}</span>`}
-    <span class="q-main"><span class="q-name">${info.label}</span><span class="q-sub">${info.sub}</span></span>
-    <span class="q-val">${info.value}</span>
-    ${half ? '' : `<span class="q-mark" aria-hidden="true">${q.done ? i('tick') : ''}</span>`}
-    ${q.done ? '' : `<span class="q-xp">+${2 * q.xp} XP</span>`}
-    ${pct != null && !q.done && !half ? `<i class="q-fill" data-k="q-${q.id}" data-pct="${pct * 100}" style="width:${pct * 100}%"></i>` : ''}
+    ${photo ? '' : `<span class="q-ic">${i(QUEST_ICON[q.id])}</span>`}
+    <span class="q-main"><span class="q-name">${photo ? info.value : info.label}</span><span class="q-sub">${info.sub}</span></span>
+    ${photo || info.value === info.sub ? '' : `<span class="q-val">${info.value}</span>`}
+    <span class="q-mark" aria-hidden="true">${q.done ? i('tick') : photo ? i('next') : ''}</span>
+    ${pct != null && !q.done ? `<i class="q-fill" data-k="q-${q.id}" data-pct="${pct * 100}" style="width:${pct * 100}%"></i>` : ''}
   </button></li>`;
 }
+// Finished quests shrink to a line of ticks, so what's left stands out.
+const doneLine = (list, info, fresh) => `<ul class="done-line">${list.map(q => `<li><button ${info[q.id].open} class="done-chip${fresh.includes(q.id) ? ' fresh' : ''}">${i('tick')}<span>${info[q.id].label}</span>${q.id === 'weigh' ? `<b>${info.weigh.value}</b>` : ''}</button></li>`).join('')}</ul>`;
 // What each quest says for a day. Today speaks in the present; past days just say what happened.
 function questInfo(k) {
   const d = peekDay(k), t = dayTotals(k), tg = targetsOn(k), isNow = k === today();
@@ -184,11 +193,13 @@ function questInfo(k) {
     protein: {
       label: 'Protein', value: `${Math.round(t.p)} / ${tg.protein} g`,
       sub: proteinLeft <= 5 && tg.protein > 0 ? 'Target reached' : isNow ? `${Math.round(proteinLeft)} g left` : t.items ? `${Math.round(proteinLeft)} g short` : 'Nothing logged',
+      big: `${Math.round(proteinLeft)} g`, cap: isNow ? 'Protein left' : 'Protein short',
       pct: tg.protein > 0 ? t.p / tg.protein : null, open: foodOpen,
     },
     calories: {
       label: 'Calories', value: `${fmt(t.kcal)} / ${fmt(tg.kcal)}`,
       sub: !isNow && !t.items ? 'Nothing logged' : !isNow && Math.abs(kcalLeft) <= 150 ? 'On target' : kcalLeft < 0 ? `${fmt(-kcalLeft)} kcal over` : isNow ? `${fmt(kcalLeft)} kcal left` : `${fmt(kcalLeft)} kcal under`,
+      big: fmt(Math.abs(kcalLeft)), cap: kcalLeft < 0 ? 'kcal over' : isNow ? 'kcal left' : 'kcal under',
       pct: tg.kcal > 0 ? t.kcal / tg.kcal : null, open: foodOpen,
     },
     weigh: {
@@ -230,26 +241,31 @@ function viewToday() {
   const info = questInfo(k), date = parseKey(k);
   return `
   <header class="top">
-    <div><h1>${date.toLocaleDateString('en-IN', { weekday: 'long' })}</h1><p class="dim">${greeting()}</p></div>
+    <div><h1>${date.toLocaleDateString('en-IN', { weekday: 'long' })}</h1><p class="dim">${date.toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}</p></div>
     ${streakPill(s)}${meButton()}
   </header>
-  ${playerCard(s)}
+  ${levelCard(s)}
   ${weekStrip(k)}
   ${checkInCard()}
   ${appPaused(k) ? pauseCard() : `<section class="block first">
-    <div class="q-head"><h2>Daily Quests</h2><span class="q-count">${cleared.length} of ${quests.length} done</span></div>
+    <div class="q-head"><h2>${open.length ? 'Still to do' : 'Done for today'}</h2><span class="q-count">${cleared.length} of ${quests.length} done</span></div>
     ${open.length ? questList(open, info, fresh) : '<p class="all-clear">All quests cleared today.</p>'}
-    ${cleared.length ? questList(cleared, info, fresh) : ''}
+    ${cleared.length ? doneLine(cleared, info, fresh) : ''}
   </section>`}
-  <p class="day-quote">${esc(quoteFor(k))}</p>
-  ${suppToday()}
-  ${waistToday()}
-  ${sleepCard(k)}
-  ${caffeineCard(k)}`;
+  ${dailyLog(k)}`;
 }
-function greeting() {
-  const h = new Date().getHours(), name = (state.profile.name || '').split(' ')[0];
-  return `${h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}${name ? `, ${esc(name)}` : ''}. ${shortDate(today())}`;
+// Supplements, waist, sleep and caffeine: one line each. Tapping a line opens everything about it.
+function dailyLog(k) {
+  const supps = suppsOn(k), taken = suppTaken(k).filter(id => supps.some(x => x.id === id)).length;
+  const waist = series('waist', 0).pop(), sleep = sleepParts(k), night = sleepsOn(k).some(x => x.kind === 'night') || peekDay(k).sleep != null;
+  const caf = caffeineSummary(k), card = part => `data-a="openSheet" data-type="dayCard" data-part="${part}"`;
+  const row = (id, icon, name, value, open, side = '', on = false) => `<li class="dl-${id}${on ? ' on' : ''}"><button class="dl-main" ${open}><span class="dl-ic">${i(icon)}</span><span class="dl-name">${name}</span><span class="dl-val">${value}</span></button>${side || `<span class="dl-side" aria-hidden="true">${i('next')}</span>`}</li>`;
+  return `<section class="block daily-log"><h2>Daily log</h2><ul>
+    ${supps.length ? row('supps', 'pill', 'Supplements', taken === supps.length ? 'All taken' : `${taken} of ${supps.length}`, card('supps'), taken === supps.length ? '' : `<button class="btn small dl-all" data-a="allSupps" data-k="${k}">Take all</button>`, taken === supps.length) : ''}
+    ${row('waist', 'tape', 'Waist', waist ? `${waistText(waist.v)}, ${whenWord(waist.date)}` : 'Once a week', 'data-a="openSheet" data-type="waist"')}
+    ${row('sleep', 'moon', 'Sleep', sleep ? durText(sleep.total * 60) : 'Add last night', night || sleep ? card('sleep') : `data-a="openSheet" data-type="sleep" data-k="${k}" data-kind="night"`)}
+    ${row('caf', 'cup', 'Caffeine', caf.mg ? `${caf.mg} mg` : 'None yet', card('caffeine'))}
+  </ul></section>`;
 }
 const dayTop = (k, note = '') => `<header class="top"><div><h1>${parseKey(k).toLocaleDateString('en-IN', { weekday: 'long' })}</h1><p class="dim">${shortDate(k)}${note ? `, ${note}` : ''}</p></div><button class="btn line small" data-a="dayOpen" data-k="${today()}">Back to today</button></header>`;
 // A day that has already happened: everything logged on it, and all of it can still be changed.
@@ -471,6 +487,7 @@ function viewFood() {
   </div></header>
   ${foodSwitch('food')}
   ${k < today() ? '<p class="center food-back"><button class="link strong" data-a="foodToday">Back to today</button></p>' : ''}
+  <button class="fc-open" data-a="foodChat" data-date="${k}"><span>Tell me what you ate</span>${i('camera')}</button>
   <section class="fuel">
     ${dial({ id: 'kcal', pct: tg.kcal ? t.kcal / tg.kcal : 0, over: left < -150, inner: `<p class="big-num"><b data-count="${Math.abs(Math.round(left))}" data-k="kcal-left">${fmt(Math.abs(left))}</b></p><p class="dim">${left < 0 ? 'kcal over' : k < today() ? 'kcal under' : 'kcal left'}</p>` })}
     <p class="dim sm center">${fmt(t.kcal)} eaten of ${fmt(tg.kcal)}</p>
@@ -654,7 +671,7 @@ function viewYou() {
   <header class="top"><div><h1>${esc(p.name || 'You')}</h1><p class="dim">${fmt(s.xp)} XP in total</p></div>${streakPill(s)}</header>
   ${playerCard(s, { key: 'level' })}
   <dl class="tally"><div><dd data-count="${s.workouts}" data-k="t-workouts">${s.workouts}</dd><dt>Workouts</dt></div><div><dd data-count="${s.prs}" data-k="t-prs">${s.prs}</dd><dt>New bests</dt></div><div><dd>${(s.volume / 1000).toFixed(1)}</dd><dt>Tonnes lifted</dt></div><div><dd data-count="${s.clearedDays}" data-k="t-days">${s.clearedDays}</dd><dt>Days cleared</dt></div></dl>
-  <section class="block"><h2>Theme</h2><div class="themes">${THEMES.map(t => `<button class="theme-card${state.settings.theme === t.id ? ' on' : ''}" data-a="setTheme" data-v="${t.id}" aria-pressed="${state.settings.theme === t.id}"><span class="tc tc-${t.id}"><i></i><i></i><i></i></span><b>${t.name}</b></button>`).join('')}</div></section>
+  <section class="block"><h2>Theme</h2><p class="dim sm theme-mix">${esc((THEMES.find(t => t.id === state.settings.theme) || THEMES[0]).mix)}</p>${themePicker()}</section>
   <section class="block"><h2>Plan</h2><ul class="rows">
     <li><button class="row" data-a="openSheet" data-type="targets"><span>Daily targets</span><span class="dim">${fmt(t.kcal)} kcal, ${t.protein} g protein${t.dayProtein?.[2] != null ? ` (${t.dayProtein[2]} g Tue)` : ''}</span></button></li>
     <li><button class="row" data-a="openSheet" data-type="goal"><span>Goal</span><span class="dim">${esc(GOALS[state.goal.mode].label)}</span></button></li>
@@ -677,7 +694,7 @@ function viewYou() {
 `}</section>
   <section class="block"><h2>Food database</h2>
     <p class="dim sm">${db.total ? `${fmt(db.loaded)} of ${fmt(db.total)} foods ready on this phone${db.done ? ', and they work offline.' : db.partial ? '. The rest will download when you have signal.' : '.'}` : 'Loads when you first search.'}</p>
-    <ul class="rows"><li><button class="row" data-a="openSheet" data-type="usda"><span>USDA online search key</span><span class="dim">${state.settings.usdaKey ? 'Added' : 'Optional'}</span></button></li></ul></section>
+    <ul class="rows"><li><button class="row" data-a="openSheet" data-type="usda"><span>USDA online search key</span><span class="dim">${state.settings.usdaKey ? 'Added' : 'Optional'}</span></button></li>${Gemini.ready() ? '<li><button class="row" data-a="chatForget"><span>Remove Gemini key from this phone</span></button></li>' : ''}</ul></section>
   <section class="block card"><h2>Milestones</h2>
     <ul class="miles">${MILESTONES.map(m => `<li class="${m[2](s) ? 'got' : ''}"><span class="medal">${i(m[2](s) ? 'tick' : 'flame')}</span><b>${esc(m[0])}</b><span>${esc(m[1])}</span></li>`).join('')}</ul>
     <p class="dim sm">${earned.length} of ${MILESTONES.length} reached.</p></section>
@@ -762,7 +779,7 @@ function setupStep(s) {
       <div class="three">${setupField('Protein, g', 'protein', `inputmode="numeric" ${lock}`)}${setupField('Carbs, g', 'carbs', `inputmode="numeric" ${lock}`)}${setupField('Fat, g', 'fat', `inputmode="numeric" ${lock}`)}</div></div>
     <p class="sm dim">Protein builds muscle. Carbs fuel your workouts. Fat supports your hormones.</p>
     <h3 class="sh-sub">Choose a look</h3>
-    <div class="themes">${THEMES.map(t => `<button class="theme-card${state.settings.theme === t.id ? ' on' : ''}" data-a="setTheme" data-v="${t.id}"><span class="tc tc-${t.id}"><i></i><i></i><i></i></span><b>${t.name}</b></button>`).join('')}</div>`;
+    ${themePicker()}`;
 }
 function viewWelcome() {
   const me = Cloud.user();

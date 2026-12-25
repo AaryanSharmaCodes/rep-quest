@@ -49,6 +49,18 @@ function playerCard(s, { key = 'xp' } = {}) {
       ${statRow(playerStats())}
     </span></button>`;
 }
+// Today's version: level, rank and how far to the next one. The five stats are a tap away.
+function levelCard(s) {
+  return `<button class="player lite" data-a="openSheet" data-type="player" aria-label="Level ${s.level}, ${rankFor(s.level).name}. See your stats">
+    ${Mountain.svg(s.into / s.need)}
+    <span class="pl-body"><span class="lv"><small>LV</small><b>${s.level}</b></span>${rankBadge(s.level)}
+      <span class="pl-xp">${xpBar(s, 'xp')}<span class="pl-xpt"><span>${fmt(s.need - s.into)} XP to level ${s.level + 1}</span></span></span></span></button>`;
+}
+// One line of the daily log, opened up.
+function dayCardSheet(s) {
+  const k = today(), part = { supps: ['Supplements', suppCard], sleep: ['Sleep', sleepCard], caffeine: ['Caffeine', caffeineCard] }[s.part];
+  return `${sheetHead(part[0], niceDate(k))}<div class="day-card">${part[1](k)}</div>`;
+}
 function playerSheet() {
   const s = computeStats(), stats = playerStats(), r = rankFor(s.level);
   const nextAt = r.tier < RANKS.length - 1 ? (r.tier + 1) * 3 + 1 : null;
@@ -76,7 +88,8 @@ function quickSheet() {
   const slot = slotNow(), sheet = (type, extra = '') => `data-a="openSheet" data-type="${type}" ${extra}`;
   const tile = (icon, title, sub, act, cls = '') => `<button class="qk ${cls}" ${act}><span class="qk-ic">${i(icon)}</span><span><b>${title}</b><em>${sub}</em></span></button>`;
   return `${sheetHead('Log something', niceDate(k))}<div class="qks">
-    ${tile('food', slotName(slot), `${fmt(Math.max(0, tg.kcal - t.kcal))} kcal left`, sheet('food', `data-slot="${slot}" data-date="${k}"`), 'qk-lead')}
+    ${tile('chat', 'Tell me what you ate', 'Type it, or snap the plate or label', `data-a="foodChat" data-slot="${slot}" data-date="${k}"`, 'qk-lead')}
+    ${tile('food', 'Search food', `${fmt(Math.max(0, tg.kcal - t.kcal))} kcal left`, sheet('food', `data-slot="${slot}" data-date="${k}"`))}
     ${tile('scale', 'Weight', d.weight != null ? `${d.weight} kg today` : 'Not yet today', sheet('weight'))}
     ${tile('train', state.active ? 'Workout' : 'Train', state.active ? 'In progress' : esc(plannedDay(k)?.name || flexInfo()?.next?.name || 'Rest day'), 'data-a="quickTrain"')}
     ${tile('moon', night ? 'Nap' : 'Sleep', night ? 'Night logged' : 'Last night', sheet('sleep', `data-k="${k}" data-kind="${night ? 'nap' : 'night'}"`))}
@@ -85,4 +98,4 @@ function quickSheet() {
     ${supps.length ? tile('pill', 'Supplements', taken === supps.length ? 'All taken' : `${taken} of ${supps.length} taken`, 'data-a="quickSupps"', taken === supps.length ? 'done' : '') : ''}
   </div>`;
 }
-Object.assign(SHEETS, { player: playerSheet, quick: quickSheet });
+Object.assign(SHEETS, { player: playerSheet, dayCard: dayCardSheet, quick: quickSheet });

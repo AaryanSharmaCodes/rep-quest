@@ -435,7 +435,7 @@ const Motion = (() => {
     },
     questCleared(allClear) {
       if (!on()) return;
-      const el = document.querySelector('.quest.fresh');
+      const el = document.querySelector('.quest.fresh, .done-chip.fresh');
       if (!el) return;
       const [x, y] = center(el);
       burst(x, y, { count: 20, spread: 100, velocity: 20 });

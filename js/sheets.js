@@ -68,7 +68,7 @@ const SHEETS = {
     return `<div class="sh-head"><div class="sh-title"><h2>${esc(slotName(s.slot))}</h2><p class="dim sm" id="food-added">${s.added ? `${s.added} added` : niceDate(s.date || today())}</p></div><button class="btn solid small" data-a="closeAll">Done</button></div>
       <div class="searchbar">${i('search')}<input id="food-q" type="search" placeholder="Roti, Big Mac, Amul..." value="${esc(s.q || '')}" autocomplete="off" autocorrect="off" data-f="foodSearch" enterkeyhint="search"></div>
       <div class="seg">${[['all', 'Search'], ['recent', 'Recent'], ['meals', 'Meals'], ['mine', 'My foods']].map(([id, l]) => `<button class="${tab === id ? 'on' : ''}" data-a="foodTab" data-v="${id}">${l}</button>`).join('')}</div>
-      <div class="food-tools"><button class="pill" data-a="openSheet" data-type="macros">Type macros</button><button class="pill" data-a="scanBarcode">${i('scan')} Scan barcode</button></div>
+      <div class="food-tools"><button class="pill" data-a="foodChat" data-slot="${esc(s.slot || '')}" data-date="${esc(s.date || '')}">${i('camera')} Type or snap</button><button class="pill" data-a="openSheet" data-type="macros">Type macros</button><button class="pill" data-a="scanBarcode">${i('scan')} Scan barcode</button></div>
       <input type="file" id="scan-file" accept="image/*" capture="environment" hidden><div id="scan-host"></div>
       <div id="food-results">${foodResults(s)}</div>`;
   },

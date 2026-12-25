@@ -105,7 +105,7 @@ function renderSheet() {
   // The page behind sinks back as the sheet rises, scaling around what you were looking at.
   if (first) document.getElementById('app').style.setProperty('--oy', `${window.scrollY + innerHeight * 0.4}px`);
   document.body.classList.add('locked');
-  const tall = ['food', 'swap', 'addExercise', 'method', 'dayEdit', 'workout', 'lift', 'exercise', 'programs', 'schedule'].includes(s.type);
+  const tall = ['food', 'foodChat', 'swap', 'addExercise', 'method', 'dayEdit', 'workout', 'lift', 'exercise', 'programs', 'schedule'].includes(s.type);
   const inner = SHEETS[s.type](s);
   if (first) {
     el.innerHTML = `<div class="scrim" data-a="closeAll"></div><div class="panel${tall ? ' tall' : ''} enter" role="dialog" aria-modal="true">${inner}</div>`;
@@ -1191,7 +1191,8 @@ const FIELD = {
   liftChart(d, el) { ui.liftChart = el.value; render(); },
   targetCheck() { refreshMacroSum(); },
 };
-Object.assign(FIELD, RHYTHM_FIELDS);
+Object.assign(FIELD, RHYTHM_FIELDS, CHAT_FIELDS);
+Object.assign(A, CHAT_ACTIONS);
 
 /* ---------- Events ---------- */
 // iPhone Safari only shows :active press effects once the page listens for touches.
