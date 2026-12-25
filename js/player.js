@@ -94,6 +94,7 @@ function quickSheet() {
     ${tile('train', state.active ? 'Workout' : 'Train', state.active ? 'In progress' : esc(plannedDay(k)?.name || flexInfo()?.next?.name || 'Rest day'), 'data-a="quickTrain"')}
     ${tile('moon', night ? 'Nap' : 'Sleep', night ? 'Night logged' : 'Last night', sheet('sleep', `data-k="${k}" data-kind="${night ? 'nap' : 'night'}"`))}
     ${tile('cup', 'Coffee', caf.mg ? `${caf.mg} mg today` : 'None today', sheet('caffeine', `data-k="${k}" data-what="coffee"`))}
+    ${tile('drop', 'Water', `${litres(waterMl(k))} of ${litres(waterGoalMl(k))}`, sheet('water', `data-k="${k}"`))}
     ${tile('tape', 'Waist', waist ? `${waistText(waist.v)} ${whenWord(waist.date)}` : 'Once a week', sheet('waist'))}
     ${supps.length ? tile('pill', 'Supplements', taken === supps.length ? 'All taken' : `${taken} of ${supps.length} taken`, 'data-a="quickSupps"', taken === supps.length ? 'done' : '') : ''}
   </div>`;

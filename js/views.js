@@ -23,6 +23,7 @@ const ICON = {
   moon: '<svg viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg>',
   cup: '<svg viewBox="0 0 24 24"><path d="M4.500 9h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM16.500 10.500h1.500a2.500 2.500 0 0 1 0 5h-1.500M8 3v2.500M12.500 3v2.500"/></svg>',
   tape: '<svg viewBox="0 0 24 24"><path d="M3 8h18v8H3zM7 8v3.500M11 8v5M15 8v3.500M19 8v5"/></svg>',
+  drop: '<svg viewBox="0 0 24 24"><path d="M12 3c3.500 4.500 6 7.300 6 11a6 6 0 0 1-12 0c0-3.700 2.500-6.500 6-11z"/></svg>',
   pill: '<svg viewBox="0 0 24 24"><path d="M10.200 20.200a4.500 4.500 0 0 1-6.400-6.400l10-10a4.500 4.500 0 0 1 6.400 6.400zM8.800 8.800l6.400 6.400"/></svg>',
   protein: '<svg viewBox="0 0 24 24"><path d="M14 4.500a5.500 5.500 0 0 1 1 9.600c-2.500 1.700-4.700 1-6.200 2.500l-1.300 1.300a2 2 0 1 1-2.300 2.300 2 2 0 1 1-.4-4l2-1.600c1.400-1.500.6-3.400 1.700-6A5.500 5.500 0 0 1 14 4.500z"/></svg>',
   carbs: '<svg viewBox="0 0 24 24"><path d="M12 21V8M12 8c-2-1.200-2-3.800 0-5.500 2 1.700 2 4.300 0 5.500zM12 13c-3 0-4.700-1.700-4.700-4.500C10.200 8.500 12 10 12 13zM12 13c3 0 4.700-1.700 4.700-4.500C13.800 8.500 12 10 12 13zM12 18.500c-3 0-4.700-1.700-4.700-4.500 2.900 0 4.700 1.500 4.700 4.500zM12 18.500c3 0 4.700-1.700 4.700-4.500-2.900 0-4.700 1.500-4.700 4.500z"/></svg>',
@@ -252,6 +253,7 @@ function viewToday() {
     ${open.length ? questList(open, info, fresh) : '<p class="all-clear">All quests cleared today.</p>'}
     ${cleared.length ? doneLine(cleared, info, fresh) : ''}
   </section>`}
+  ${waterCard(k)}
   ${dailyLog(k)}`;
 }
 // Supplements, waist, sleep and caffeine: one line each. Tapping a line opens everything about it.
@@ -288,6 +290,7 @@ function viewPastDay(k) {
     <div class="q-head"><h2>Quests</h2><span class="q-count">${done} of ${quests.length} done</span></div>
     ${questList([...quests.filter(q => !q.done), ...quests.filter(q => q.done)], info, [])}
   </section>
+  ${waterCard(k)}
   ${state.supplements.length ? suppCard(k) : ''}
   ${waistDay(k)}
   ${sleepCard(k)}
@@ -374,7 +377,7 @@ function viewPlan() {
     <section class="session">${dayPhoto(day) ? `<img class="ses-photo" src="${dayPhoto(day)}" alt="" width="320" height="240">` : ''}
       <div class="session-head"><div><h2>${esc(day.name)}</h2><p class="dim">${day.exercises.length} exercises, ${sum(day.exercises.map(e => e.sets))} sets, about ${Math.round(sum(day.exercises.map(e => e.sets * (e.rest + 45))) / 60)} min</p></div>
       ${isHome && !doneToday ? '' : `<button class="link strong" data-a="openSheet" data-type="dayEdit" data-id="${day.id}">Edit</button>`}</div>
-      ${doneToday ? '' : `<button class="btn solid" data-a="startDay" data-id="${day.id}">${inDeload() ? 'Start lighter session' : isHome ? 'Start home workout' : 'Start workout'}</button>`}</section>
+      ${doneToday ? '' : `<button class="btn solid" data-a="startDay" data-id="${day.id}">${inDeload() ? 'Start lighter session' : comeback() ? 'Start easy session' : isHome ? 'Start home workout' : 'Start workout'}</button>`}</section>
     <ol class="plan-list">${day.exercises.map(e => {
       const n = targetFor(e), last = exerciseHistory(state.workouts, e.name, 1)[0];
       const lastLine = last ? `Last: ${esc(lastTimeText(last.sets, e.unit))}` : '';
@@ -389,7 +392,7 @@ function viewPlan() {
   const recent = state.workouts.slice(-8).reverse();
   return `
   <header class="top"><div><h1>Train</h1><button class="crumb" data-a="openSheet" data-type="programs">${esc(p.name)} ${i('next')}</button></div>${meButton()}</header>
-  ${inDeload() ? `<p class="banner">Lighter week until ${shortDate(state.deloadUntil)}: half the sets, 10% less weight. <button class="link strong" data-a="endDeload">End it</button></p>` : ''}
+  ${inDeload() ? `<p class="banner">Lighter week until ${shortDate(state.deloadUntil)}: half the sets, 10% less weight. <button class="link strong" data-a="endDeload">End it</button></p>` : comeback() && !doneToday ? comebackBanner(comeback()) : ''}
   ${flex ? flexCard(flex) : `<div class="dstrip">${strip}</div>`}
   ${showDone ? `${doneCard(trainedToday)}${coachButton()}` : `${isHome && !doneToday && day ? homeBanner(day.id) : ''}${body}`}
   ${`<section class="block"><h2>${doneToday ? 'Do another workout' : 'Train something else'}</h2>
@@ -411,6 +414,7 @@ function viewActive() {
     <button class="btn solid small${total && done === total ? ' pulse' : ''}" data-a="finishWorkout">Finish</button>
     <i class="work-prog" data-k="work" data-pct="${total ? done / total * 100 : 0}" style="width:${total ? done / total * 100 : 0}%"></i>
   </header>
+  <button class="btn line wide dizzy-btn" data-a="openSheet" data-type="dizzy">Feeling dizzy or sick?</button>
   ${a.exercises.map((e, ei) => exerciseBlock(e, ei)).join('') || '<p class="empty">Add your first exercise below.</p>'}
   <div class="work-foot">
     <button class="btn line wide" data-a="openSheet" data-type="addExercise" data-target="active">${i('plus')} Add exercise</button>

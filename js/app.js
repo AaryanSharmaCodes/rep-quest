@@ -195,20 +195,23 @@ async function onlineSearch() {
 }
 
 /* ---------- Workouts ---------- */
-function rowsToActive(rows, deload) {
+function rowsToActive(rows, deload, easy) {
   return rows.map(e => {
-    const count = deload ? Math.max(1, Math.ceil(e.sets / 2)) : e.sets;
-    return { ...clone(withCoachRange(e)), planRow: e.id, chosen: deload ? 'lighter' : undefined, sets: Array.from({ length: count }, () => ({ w: '', r: '', done: false })) };
+    const count = deload || easy ? Math.max(1, Math.ceil(e.sets / 2)) : e.sets;
+    return { ...clone(withCoachRange(e)), planRow: e.id, ...(easy ? { rest: Math.max(e.rest || 90, 120) } : {}), chosen: deload ? 'lighter' : undefined, sets: Array.from({ length: count }, () => ({ w: '', r: '', done: false })) };
   });
 }
 // A date in the past means logging a session after the fact. It sits at midday on that day, so history stays in order.
-function startWorkout(day, date = today()) {
+function startWorkout(day, date = today(), ready = false) {
   const past = date !== today();
+  // The first sessions after a long break are half size, with a quick check of food, water and sleep first.
+  const easy = !past && day ? comeback() : null;
+  if (easy && !ready) { ui.sheet = { type: 'ready', id: day.id }; ui.sheetStack = []; haptic(); render(); return; }
   const deload = !past && inDeload();
   const place = !past && atHome() && day ? 'home' : 'gym';
   // A home version isn't a plan row, so changes to it never touch the gym plan.
-  const exercises = !day ? [] : place === 'home' ? rowsToActive(homeRows(day), deload).map(e => ({ ...e, planRow: undefined })) : rowsToActive(day.exercises, deload);
-  state.active = { id: uid(), date, name: day ? day.name : 'Workout', dayId: day?.id || null, place, startedAt: past ? parseKey(date).getTime() : Date.now(), deload, exercises };
+  const exercises = !day ? [] : place === 'home' ? rowsToActive(homeRows(day), deload, easy).map(e => ({ ...e, planRow: undefined })) : rowsToActive(day.exercises, deload, easy);
+  state.active = { id: uid(), date, name: day ? day.name : 'Workout', dayId: day?.id || null, place, startedAt: past ? parseKey(date).getTime() : Date.now(), deload, easy: easy?.n, exercises };
   ui.tab = 'train';
   ui.enter = true;
   requestWake();
@@ -246,7 +249,8 @@ function recomputePRs() {
     });
   });
 }
-function finishWorkout() {
+// force: ended early for a dizzy spell, so nothing may ask a question.
+function finishWorkout(force = false) {
   const a = state.active;
   const exercises = a.exercises.map(e => ({
     name: e.name, p: e.p, s: e.s, kind: e.kind, unit: e.unit, lo: e.lo, hi: e.hi, note: e.note || undefined, swappedFrom: e.swappedFrom || undefined,
@@ -261,8 +265,8 @@ function finishWorkout() {
     return;
   }
   const open = a.exercises.flatMap(e => e.sets).filter(s => !s.done).length;
-  if (open && !confirm(`${open} sets aren't ticked off and won't be saved. Finish anyway?`)) return;
-  const w = { id: a.id, date: a.date, name: a.name, dayId: a.dayId, place: a.place === 'home' ? 'home' : undefined, startedAt: a.startedAt, finishedAt: Date.now(), deload: a.deload || undefined, exercises, prs: [] };
+  if (open && !force && !confirm(`${open} sets aren't ticked off and won't be saved. Finish anyway?`)) return;
+  const w = { id: a.id, date: a.date, name: a.name, dayId: a.dayId, place: a.place === 'home' ? 'home' : undefined, startedAt: a.startedAt, finishedAt: Date.now(), deload: a.deload || undefined, easy: a.easy || undefined, exercises, prs: [] };
   state.workouts.push(w);
   state.workouts.sort((x, y) => (x.startedAt || 0) - (y.startedAt || 0)); // a session logged late belongs on its own day
   recomputePRs();
@@ -656,12 +660,13 @@ const A = {
     closeSheet();
   },
   saveLog(d) {
-    const day = getDay(d.k);
+    const day = getDay(d.k), hadWater = day.water;
     [['sleep', 'l-sleep'], ['water', 'l-water'], ['cardio', 'l-cardio'], ['waist', 'l-waist']].forEach(([key, id]) => {
       if (!document.getElementById(id)) return;
       const n = key === 'waist' ? waistToCm(num(v(id))) : num(v(id));
       if (n == null) delete day[key]; else day[key] = n;
     });
+    if (day.water !== hadWater) delete day.waterLog; // a typed total replaces the bottles
     const note = v('l-note').trim();
     if (note) day.note = note; else delete day.note;
     closeSheet();
@@ -912,7 +917,7 @@ const A = {
     commit();
   },
   dropSet(d) { state.active.exercises[d.i].sets.pop(); commit(); },
-  finishWorkout,
+  finishWorkout() { finishWorkout(); },
   logWalk() {
     const d = getDay(today());
     d.cardio = (d.cardio || 0) + 20;
@@ -1192,7 +1197,7 @@ const FIELD = {
   targetCheck() { refreshMacroSum(); },
 };
 Object.assign(FIELD, RHYTHM_FIELDS, CHAT_FIELDS);
-Object.assign(A, CHAT_ACTIONS);
+Object.assign(A, CHAT_ACTIONS, WATER_ACTIONS);
 
 /* ---------- Events ---------- */
 // iPhone Safari only shows :active press effects once the page listens for touches.
@@ -1254,6 +1259,7 @@ document.addEventListener('visibilitychange', () => {
   else {
     Cloud.pull();
     if (ui.openedOn !== today()) { ui.openedOn = today(); ui.foodDate = today(); ui.planDay = new Date().getDay(); ui.day = null; ui.dayBack = null; applyPhase(state); scheduleSave(); }
+    noteUp();
     if (state.active) requestWake();
     Foods.check();
     if (!document.activeElement || document.activeElement === document.body) render();
@@ -1326,6 +1332,7 @@ async function boot() {
   refreshCoachAlert();
   if (state.justUpgraded) ui.sheet = { type: 'profile' };
   if (state.active) ui.tab = 'train'; // reopened mid-workout: go straight back to it
+  noteUp();
   try { await navigator.storage?.persist?.(); } catch (e) { /* optional */ }
   render();
   dailyQuote();

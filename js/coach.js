@@ -497,6 +497,23 @@ COACH_UPDATES.push((u12 => ({
     ? 'This week: two sessions. Wed 23 and Thu 24 rest, Fri 25 Upper body, Sat 26 Lower body, Sun 27 rest and check-in. Normal 5-day week from Mon 28.' : r)),
 }))(COACH_UPDATES.find(u => u.id === 12)));
 
+// 25 Dec: the first session back was cut short. Three smaller sessions next week instead of five, then the normal week.
+// Calories stay: they are recalculated on Sunday 27 Dec. The half-size sessions come from comeback() in js/water.js.
+COACH_UPDATES.push((u13 => ({
+  ...u13, id: 14, date: '2026-12-25', from: '2026-12-26', title: 'Lean bulk, easy return',
+  dayPlan: { '2026-12-26': null, '2026-12-27': null, '2026-12-28': 'Upper body', '2026-12-29': null, '2026-12-30': 'Lower body', '2026-12-31': null, '2027-01-01': 'Pull', '2027-01-02': null, '2027-01-03': null },
+  rules: [
+    'No gym Sat 26 or Sun 27. Easy 20 to 30 minute walks only. Get the check-up we talked about before Monday\'s session.',
+    'Next week, if you\'re cleared: Mon 28 Upper body, Wed 30 Lower body, Fri 1 Pull. Walk 20 to 30 minutes on the other days.',
+    'Monday and Wednesday are half the sets with the lighter weights filled in. Rest 2 to 3 minutes and stop with 3 reps left. No failure all week.',
+    'Before every session: a meal with carbs 1 to 3 hours earlier and at least 750 ml of water. Never on an empty stomach.',
+    'Water: 3 bottles a day, 4 on gym days, spread out. Normal salt in your food.',
+    'On days at home: 6,000 or more steps, so your body never switches off completely between terms.',
+    ...u13.rules.filter(r => !/^(This week:|First session back|From Mon 28:)/.test(r)),
+  ],
+  lifts: { ...u13.lifts, 'Machine chest press': { w: 70, reps: [10, 10, 10], note: 'Same weight as last time, half the sets.' }, 'Leg press': { w: 85, reps: [10, 10, 10], note: 'First leg day since November. Get up slowly after each set.' } },
+}))(COACH_UPDATES.find(u => u.id === 13)));
+
 // Runs inside migrate on the loaded save, so it works on any copy (phone, cloud) and only once per update.
 function applyCoach(s) {
   if (!s.onboarded) return;

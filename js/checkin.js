@@ -122,7 +122,7 @@ function trainingDetail(from, to, now) {
     const plan = w.dayId ? findDay(w.dayId) : null;
     const done = new Set(w.exercises.flatMap(e => [e.name, e.swappedFrom].filter(Boolean)));
     const skipped = w.place === 'home' ? [] : (plan?.exercises || []).filter(e => !done.has(e.name)).map(e => e.name);
-    out.push(`${dayLabel(w.date)} ${w.name}${w.place === 'home' ? ' (at home)' : ''}${mins && mins < 300 ? `, ${mins} min` : ''}${w.deload ? ', lighter week' : ''}`);
+    out.push(`${dayLabel(w.date)} ${w.name}${w.place === 'home' ? ' (at home)' : ''}${mins && mins < 300 ? `, ${mins} min` : ''}${w.deload ? ', lighter week' : ''}${w.easy ? `, easy session ${w.easy} after a break (half sets)` : ''}`);
     w.exercises.forEach(e => out.push(`  ${e.name}${e.swappedFrom ? ` (instead of ${e.swappedFrom})` : ''}: ${setLine(e.sets, e.unit)}`));
     if (skipped.length) out.push(`  Skipped from the plan: ${skipped.join(', ')}`);
   });
@@ -218,11 +218,10 @@ function checkInReport(s = checkInStatus()) {
 
   if (state.coach?.others) lines.push(`Also taken daily, not in the numbers above (no vitamins or minerals): ${state.coach.others}`);
   const cardio = now.days.map(k => peekDay(k).cardio).filter(x => x != null);
-  const water = now.days.map(k => peekDay(k).water).filter(x => x != null);
   lines.push(...rhythmReport(now.days.filter(k => k <= today())));
   lines.push('', 'RECOVERY');
   lines.push(cardio.length ? `Cardio ${fmt(sum(cardio))} minutes in total.` : 'No cardio logged.');
-  if (water.length) lines.push(`Water ${round(avg(water), 1)} L a day (${water.length} days logged).`);
+  lines.push(...waterReport(now.days.filter(k => k <= today())));
   const changes = sortedTargetLog().filter(x => x.date >= addDays(s.from, -7) && x.date <= s.to);
   if (changes.length) lines.push('', 'TARGET CHANGES', ...changes.map(x => `${dayLabel(x.date)}: ${fmt(x.kcal)} kcal, ${x.protein} g P, ${x.carbs} g C, ${x.fat} g F (${x.reason || 'edited'})`));
   lines.push('', 'HOW THE WEEK FELT', state.checkIn.notes?.trim() || '(nothing written)');
