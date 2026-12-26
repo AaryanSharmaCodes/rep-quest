@@ -250,6 +250,49 @@ function planRow(name, sets, lo, hi) {
 }
 const D = (name, rows) => ({ id: uid(), name, exercises: rows.map(r => planRow(...r)) });
 
+// Whole sessions written for home, put on a date by the coach (dayPlan). They aren't part of any plan.
+// Each row: [sets, lo, hi, exercises in order of preference]. The first one the ticked equipment allows is used, bodyweight last.
+const homeSession = (id, name, rows) => ({
+  id, name, home: true,
+  get exercises() {
+    const gear = state.settings.homeGear, used = new Set();
+    return rows.map(([sets, lo, hi, names], n) => {
+      const mine = names.map(x => state.homeChoice[x]).filter(Boolean);
+      const can = [...mine, ...names].filter(x => { const e = libEntry(x); return e && canDoAtHome(e, gear) && !used.has(x); });
+      const pick = can[0] || names[names.length - 1];
+      used.add(pick);
+      return { ...planRow(pick, sets, lo, hi), id: `${id}-${n}` };
+    });
+  },
+});
+const HOME_DAYS = [
+  homeSession('home-legs', 'Home legs and core', [
+    [3, 12, 20, ['Goblet squat', 'Kettlebell goblet squat', 'Bodyweight squat']],
+    [3, 12, 15, ['Dumbbell Romanian deadlift', 'Kettlebell deadlift', 'Single-leg hip hinge']],
+    [2, 8, 12, ['Reverse lunge']],
+    [2, 12, 20, ['Single-leg calf raise']],
+    [2, 15, 25, ['Glute bridge']],
+    [2, 30, 45, ['Plank']],
+  ]),
+  homeSession('home-upper', 'Home upper body', [
+    [3, 8, 20, ['Push-up']],
+    [3, 10, 15, ['Single-arm dumbbell row', 'Kettlebell row', 'Band row', 'Under-table row']],
+    [2, 12, 20, ['Dumbbell floor press', 'Kettlebell floor press', 'Band chest press', 'Wide push-up']],
+    [2, 12, 20, ['Dumbbell pullover', 'Kettlebell pullover', 'Band lat pulldown', 'Prone lat pull']],
+    [3, 12, 20, ['Dumbbell lateral raises', 'Kettlebell lateral raise', 'Band lateral raise', 'Water bottle lateral raise']],
+    [2, 12, 20, ['Dumbbell curls', 'Kettlebell curl', 'Band curl', 'Backpack curl']],
+    [2, 10, 20, ['Overhead triceps extension', 'Kettlebell overhead extension', 'Band pushdown', 'Diamond push-up']],
+  ]),
+  // The day before Lower body at the gym, so it barely touches the legs.
+  homeSession('home-quick', 'Home quick full body', [
+    [2, 12, 15, ['Bodyweight squat']],
+    [2, 8, 20, ['Push-up']],
+    [2, 10, 15, ['Single-arm dumbbell row', 'Kettlebell row', 'Band row', 'Under-table row']],
+    [2, 12, 20, ['Dumbbell rear delt fly', 'Band pull-apart', 'Prone Y raise']],
+    [2, 10, 15, ['Reverse crunch']],
+  ]),
+];
+
 // Pre-built programs. New people pick one during setup, and anyone can switch later.
 const PROGRAMS = [
   {

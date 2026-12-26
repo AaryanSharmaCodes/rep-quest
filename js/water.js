@@ -87,13 +87,13 @@ function readySheet(s) {
   const k = today(), c = comeback() || { n: 1, gap: BREAK_DAYS }, kcal = dayTotals(k).kcal, ml = waterMl(k), sl = sleepParts(k);
   const checks = [
     [kcal >= 400, 'Eaten', kcal ? `${fmt(kcal)} kcal logged today` : 'No food logged today', 'Have a proper meal 1 to 3 hours before, or a banana and some bread now, then wait 30 minutes.'],
-    [ml >= 750, 'Had water', ml ? `${litres(ml)} so far today` : 'No water logged today', 'Sip 500 ml over the next 30 minutes before you go.'],
+    [ml >= 750, 'Had water', ml ? `${litres(ml)} so far today` : 'No water logged today', 'Sip 500 ml over the next 30 minutes before you start.'],
     [sl ? sl.total >= 6 : false, 'Slept', sl ? durText(sl.total * 60) : 'Sleep not logged', sl ? 'Short night: move the session to tomorrow if you can.' : 'Under 6 hours? Move the session to tomorrow.'],
   ];
   const ready = checks.every(x => x[0]);
-  return `${sheetHead('Before you start', `Easy session ${c.n} of ${EASY_SESSIONS} after ${c.gap} days off`)}
+  return `${sheetHead('Before you start', findDay(s.id)?.home ? 'A quick check before a home session' : `Easy session ${c.n} of ${EASY_SESSIONS} after ${c.gap} days off`)}
     <ul class="ready">${checks.map(([ok, name, now, fix]) => `<li class="${ok ? 'ok' : ''}"><span class="rd-mark">${i(ok ? 'tick' : 'close')}</span><div><b>${name}</b><span>${now}</span>${ok ? '' : `<em>${fix}</em>`}</div></li>`).join('')}</ul>
-    <h3 class="sh-sub">During the session</h3><ul class="coach-rules"><li>Walk or cycle easily for 5 minutes first.</li><li>Rest 2 to 3 minutes between sets, and walk around instead of standing still.</li><li>Breathe out as you push. Never hold your breath through a set.</li><li>Get up slowly from benches and machines.</li><li>First sign of dizziness, sickness or dim vision: stop and lie down.</li></ul>
+    <h3 class="sh-sub">During the session</h3><ul class="coach-rules"><li>${findDay(s.id)?.home ? 'March on the spot and swing your arms for 5 minutes first.' : 'Walk or cycle easily for 5 minutes first.'}</li><li>Rest 2 to 3 minutes between sets, and walk around instead of standing still.</li><li>Breathe out as you push. Never hold your breath through a set.</li><li>Get up slowly from benches and machines.</li><li>First sign of dizziness, sickness or dim vision: stop and lie down.</li></ul>
     <div class="form sheet-foot">${ready ? '' : '<button class="btn solid wide" data-a="closeAll">Sort these first</button>'}<button class="btn ${ready ? 'solid' : 'line'} wide" data-a="startReady" data-id="${esc(s.id)}">${ready ? 'I feel fine, start' : 'They\'re done and I feel fine, start'}</button></div>
     <p class="sm dim">Already dizzy, sick or feverish? Don't train today.</p>`;
 }

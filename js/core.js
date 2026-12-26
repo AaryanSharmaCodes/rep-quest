@@ -61,7 +61,7 @@ function scheduleSave() { if (state) state.editedAt = Date.now(); clearTimeout(s
 function flushSave() { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; writeSave(); } }
 
 /* ---------- State ---------- */
-const APP_VERSION = 48; // matches CACHE in sw.js
+const APP_VERSION = 49; // matches CACHE in sw.js
 // set: background, text, then the three colours. Main = things you press, second = progress, third = rewards.
 const THEMES = [
   { id: 'summit', name: 'Summit', mix: 'Violet, sea glass and champagne on ink', bar: '#0b0c12', set: ['#0b0c12', '#f6f3ec', '#7a5af8', '#5fcdbb', '#e8c47c'], fx: ['#7a5af8', '#5fcdbb', '#e8c47c', '#f6f3ec'], shapes: ['circle', 'star'], burst: 1 },
@@ -249,7 +249,7 @@ const ui = {
 
 const peekDay = k => state.days[k] || {};
 const getDay = k => (state.days[k] = state.days[k] || {});
-const findDay = id => state.program.days.find(d => d.id === id) || null;
+const findDay = id => state.program.days.find(d => d.id === id) || HOME_DAYS.find(d => d.id === id) || null;
 // The coach can move a day for one date only (rest today, Pull tomorrow): state.dayPlan[date] is a day id, or null for rest.
 const plannedDay = k => {
   const o = state.dayPlan?.[k];

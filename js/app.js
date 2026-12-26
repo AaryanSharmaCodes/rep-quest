@@ -203,10 +203,11 @@ function rowsToActive(rows, deload, easy) {
 function startWorkout(day, date = today(), ready = false) {
   const past = date !== today();
   // The first sessions after a long break are half size, with a quick check of food, water and sleep first.
-  const easy = !past && day ? comeback() : null;
-  if (easy && !ready) { ui.sheet = { type: 'ready', id: day.id }; ui.sheetStack = []; haptic(); render(); return; }
+  const back = !past && day ? comeback() : null;
+  if (back && !ready) { ui.sheet = { type: 'ready', id: day.id }; ui.sheetStack = []; haptic(); render(); return; }
+  const easy = day?.home ? null : back; // home sessions are already sized for coming back
   const deload = !past && inDeload();
-  const place = !past && atHome() && day ? 'home' : 'gym';
+  const place = day && (day.home || (!past && atHome())) ? 'home' : 'gym';
   // A home version isn't a plan row, so changes to it never touch the gym plan.
   const exercises = !day ? [] : place === 'home' ? rowsToActive(homeRows(day), deload, easy).map(e => ({ ...e, planRow: undefined })) : rowsToActive(day.exercises, deload, easy);
   state.active = { id: uid(), date, name: day ? day.name : 'Workout', dayId: day?.id || null, place, startedAt: past ? parseKey(date).getTime() : Date.now(), deload, easy: easy?.n, exercises };

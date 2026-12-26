@@ -527,6 +527,19 @@ COACH_UPDATES.push((u14 => ({
   ],
 }))(COACH_UPDATES.find(u => u.id === 14)));
 
+// 26 Dec: three home sessions (Sat, Sun, Mon) to get back into it, then the gym from Tuesday.
+COACH_UPDATES.push((u15 => ({
+  ...u15, id: 16,
+  dayPlan: { ...u15.dayPlan, '2026-12-26': 'Home legs and core', '2026-12-27': 'Home upper body', '2026-12-28': 'Home quick full body' },
+  rules: [
+    'At home: Sat 26 legs and core, Sun 27 upper body and check-in, Mon 28 a quick full body before you go out.',
+    'Home sessions are already the right size, so do every set. Rest 1 to 2 minutes and stop with 2 or 3 reps left.',
+    'Back at the gym from Tue 29, full sets with the lighter weights: Tue Lower, Thu Push, Fri Pull, Sat Legs, arms and abs.',
+    'If the light weight leaves 3 or more reps, go back towards your November weight.',
+    ...u15.rules.filter(r => !/^(Sat 26:|Mon 28:|From Tue 29:)/.test(r)),
+  ],
+}))(COACH_UPDATES.find(u => u.id === 15)));
+
 // Runs inside migrate on the loaded save, so it works on any copy (phone, cloud) and only once per update.
 function applyCoach(s) {
   if (!s.onboarded) return;
@@ -576,7 +589,7 @@ function applyCoach(s) {
     // One-off day moves, by day name in the current plan: { '2026-11-27': null, '2026-11-28': 'Pull' }.
     Object.entries(u.dayPlan || {}).forEach(([k, name]) => {
       s.dayPlan = s.dayPlan || {};
-      s.dayPlan[k] = name == null ? null : (s.program?.days || []).find(d => d.name === name)?.id ?? undefined;
+      s.dayPlan[k] = name == null ? null : [...(s.program?.days || []), ...HOME_DAYS].find(d => d.name === name)?.id ?? undefined;
       if (s.dayPlan[k] === undefined) delete s.dayPlan[k];
     });
     // A phase (exam weeks): its targets go into the target history now, dated, so every day gets the right ones.

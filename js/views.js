@@ -318,8 +318,8 @@ const gearSummary = () => {
   return list.length ? list.join(', ') : 'Bodyweight only';
 };
 const homeButton = dayId => `<button class="btn line home-btn" data-a="homeInstead" data-id="${dayId}">${i('today')} Do home workout instead</button>`;
-const homeBanner = dayId => `<div class="home-on"><span><b>Home workout</b><em>${esc(gearSummary())}</em></span><button class="link strong" data-a="homeInstead" data-id="${dayId}">Equipment</button><button class="link" data-a="backToGym">Back to gym</button></div>`;
-const homeRows = day => homeDay(day.exercises, state.settings.homeGear, state.homeChoice);
+const homeBanner = dayId => `<div class="home-on"><span><b>Home workout</b><em>${esc(gearSummary())}</em></span><button class="link strong" data-a="homeInstead" data-id="${dayId}">Equipment</button>${findDay(dayId)?.home ? '' : '<button class="link" data-a="backToGym">Back to gym</button>'}</div>`;
+const homeRows = day => day.home ? day.exercises : homeDay(day.exercises, state.settings.homeGear, state.homeChoice);
 function nextWorkoutLine() {
   const f = flexInfo();
   if (f?.next) return `Next: ${esc(f.next.name)}, any day${f.by ? ` by ${parseKey(f.by).toLocaleDateString('en-IN', { weekday: 'long' })}` : ''}.`;
@@ -367,7 +367,7 @@ function viewPlan() {
   const dayId = scheduled?.id || null;
   const trainedToday = workoutsOn(today());
   const doneToday = trainedToday.length > 0;
-  const isHome = atHome();
+  const isHome = atHome() || !!scheduled?.home;
   const day = scheduled && isHome && !doneToday ? { ...scheduled, exercises: homeRows(scheduled) } : scheduled;
   const strip = WEEK_ORDER.map(wd => {
     const dd = plannedDay(dateOfWeekday(wd));
@@ -376,8 +376,8 @@ function viewPlan() {
   const body = day ? `
     <section class="session">${dayPhoto(day) ? `<img class="ses-photo" src="${dayPhoto(day)}" alt="" width="320" height="240">` : ''}
       <div class="session-head"><div><h2>${esc(day.name)}</h2><p class="dim">${day.exercises.length} exercises, ${sum(day.exercises.map(e => e.sets))} sets, about ${Math.round(sum(day.exercises.map(e => e.sets * (e.rest + 45))) / 60)} min</p></div>
-      ${isHome && !doneToday ? '' : `<button class="link strong" data-a="openSheet" data-type="dayEdit" data-id="${day.id}">Edit</button>`}</div>
-      ${doneToday ? '' : `<button class="btn solid" data-a="startDay" data-id="${day.id}">${inDeload() ? 'Start lighter session' : comeback() ? 'Start easy session' : isHome ? 'Start home workout' : 'Start workout'}</button>`}</section>
+      ${day.home || (isHome && !doneToday) ? '' : `<button class="link strong" data-a="openSheet" data-type="dayEdit" data-id="${day.id}">Edit</button>`}</div>
+      ${doneToday ? '' : `<button class="btn solid" data-a="startDay" data-id="${day.id}">${inDeload() ? 'Start lighter session' : comeback() && !day.home ? 'Start easy session' : isHome ? 'Start home workout' : 'Start workout'}</button>`}</section>
     <ol class="plan-list">${day.exercises.map(e => {
       const n = targetFor(e), last = exerciseHistory(state.workouts, e.name, 1)[0];
       const lastLine = last ? `Last: ${esc(lastTimeText(last.sets, e.unit))}` : '';
@@ -392,7 +392,7 @@ function viewPlan() {
   const recent = state.workouts.slice(-8).reverse();
   return `
   <header class="top"><div><h1>Train</h1><button class="crumb" data-a="openSheet" data-type="programs">${esc(p.name)} ${i('next')}</button></div>${meButton()}</header>
-  ${inDeload() ? `<p class="banner">Lighter week until ${shortDate(state.deloadUntil)}: half the sets, 10% less weight. <button class="link strong" data-a="endDeload">End it</button></p>` : comeback() && !doneToday ? comebackBanner(comeback()) : ''}
+  ${inDeload() ? `<p class="banner">Lighter week until ${shortDate(state.deloadUntil)}: half the sets, 10% less weight. <button class="link strong" data-a="endDeload">End it</button></p>` : comeback() && !doneToday && !scheduled?.home ? comebackBanner(comeback()) : ''}
   ${flex ? flexCard(flex) : `<div class="dstrip">${strip}</div>`}
   ${showDone ? `${doneCard(trainedToday)}${coachButton()}` : `${isHome && !doneToday && day ? homeBanner(day.id) : ''}${body}`}
   ${`<section class="block"><h2>${doneToday ? 'Do another workout' : 'Train something else'}</h2>
